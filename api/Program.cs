@@ -1,24 +1,16 @@
 using api.BgWorkers;
 using api.Data;
 using api.Data.Seeds;
-using api.Services.AiGateway;
-using api.Services.AiGateway.Interfaces;
 using api.Services.Authentication;
 using api.Services.ErrorHandling;
 using api.Services.Logging;
 using api.Services.Logging.Interfaces;
-using api.Services.Mail;
-using api.Services.Mail.Interfaces;
 using api.Services.Mambeno;
 using api.Services.Mambeno.Interfaces;
-using api.Services.Ollama;
-using api.Services.Ollama.Interfaces;
 using api.Services.Recipes;
 using api.Services.Recipes.Interfaces;
 using api.Services.RecipeSync;
 using api.Services.RecipeSync.Interfaces;
-using api.Services.Sms;
-using api.Services.Sms.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -103,16 +95,6 @@ builder.Services.AddAuthorization(options =>
         policy.RequireClaim(ApiKeyClaimTypes.KeyType, ApiKeyClaimTypes.Master));
 });
 
-builder.Services.AddScoped<IOllamaConfigurationProvider, OllamaConfigurationProvider>();
-builder.Services.AddScoped<OllamaHttpClientFactory>();
-builder.Services.AddScoped<IOllamaService, OllamaService>();
-
-builder.Services.AddScoped<IAiGatewayConfigurationProvider, AiGatewayConfigurationProvider>();
-builder.Services.AddScoped<AiGatewayHttpClientFactory>();
-builder.Services.AddScoped<IAiGatewayService, AiGatewayService>();
-
-builder.Services.AddScoped<IMailService, MailService>();
-
 builder.Services.AddHttpClient("Mambeno")
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All });
 builder.Services.AddScoped<IMambenoConfigurationProvider, MambenoConfigurationProvider>();
@@ -122,15 +104,6 @@ builder.Services.AddScoped<IMambenoService, MambenoService>();
 builder.Services.AddScoped<IRecipeQueryService, RecipeQueryService>();
 builder.Services.AddScoped<IRecipeSyncService, RecipeSyncService>();
 builder.Services.AddHostedService<RecipeSyncWorker>();
-
-builder.Services.AddHttpClient<ISmsService, SmsService>((sp, client) =>
-{
-    var baseUrl = sp.GetRequiredService<IConfiguration>()["Sms:BaseUrl"];
-    if (!string.IsNullOrWhiteSpace(baseUrl))
-    {
-        client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/", UriKind.Absolute);
-    }
-});
 
 var app = builder.Build();
 

@@ -1,6 +1,4 @@
-using api.Services.AiGateway;
 using api.Services.Mambeno;
-using api.Services.Ollama;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -16,8 +14,6 @@ public class GlobalExceptionHandler(
     {
         var (statusCode, detail) = exception switch
         {
-            AiGatewayException aiGatewayException => ((int)aiGatewayException.StatusCode, aiGatewayException.Message),
-            OllamaException ollamaException => ((int)ollamaException.StatusCode, ollamaException.Message),
             MambenoException mambenoException => ((int)mambenoException.StatusCode, mambenoException.Message),
             _ => (StatusCodes.Status500InternalServerError, environment.IsDevelopment() ? exception.Message : null)
         };
