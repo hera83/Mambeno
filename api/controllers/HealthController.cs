@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace api.Controllers;
 
 [ApiController]
-[Route("[controller]/[action]")]
+[Route("api/[controller]/[action]")]
 [AllowAnonymous]
 public class HealthController(IRecipeSyncRunRepository recipeSyncRunRepository, IConfiguration configuration) : ControllerBase
 {

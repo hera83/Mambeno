@@ -5,7 +5,9 @@ using api.Data.Seeds;
 using api.Infrastructure.Authentication;
 using api.Infrastructure.ErrorHandling;
 using api.Infrastructure.Logging;
+using api.Infrastructure.Mcp;
 using api.Infrastructure.OpenApi;
+using api.Infrastructure.Routing;
 using api.Managers.RecipeSync;
 using api.Managers.RecipeSync.Interfaces;
 using api.Repositories.ApiKeys;
@@ -23,6 +25,7 @@ using api.Services.Mambeno.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol.Protocol;
 using Serilog;
 using Serilog.Events;
 
@@ -48,6 +51,7 @@ builder.Host.UseSerilog((_, _, loggerConfiguration) => loggerConfiguration
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+    .MinimumLevel.Override("ModelContextProtocol", LogEventLevel.Warning)
     .Enrich.FromLogContext()
     .WriteTo.Console()
     .WriteTo.SQLite(
@@ -75,6 +79,23 @@ builder.Services.AddOpenApi(options =>
         return Task.CompletedTask;
     });
 });
+
+// MCP-server på /mcp med samme nøgler, adgang og datakilder som API'et. Følger MCP-standarden med JSON-RPC 2.0 (mcp.md)
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new Implementation
+        {
+            Name = apiName,
+            Version = typeof(McpGuide).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"
+        };
+        options.ServerInstructions = McpGuide.Instructions;
+    })
+    .WithHttpTransport(options => options.Stateless = true)
+    .AddAuthorizationFilters()
+    .WithRequestFilters(filters => filters.AddCallToolFilter(McpToolErrorFilter.Handle))
+    .WithToolsFromAssembly()
+    .WithPromptsFromAssembly()
+    .WithResources(McpGuide.CreateResources());
 
 builder.Services.AddHttpClient();
 
@@ -133,21 +154,22 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-// GET / -> Swagger UI. Middleware, ikke et endpoint (swagger.md).
+// GET / og GET /api -> Swagger UI. OpenAPI og Swagger UI ligger under /api, og MCP ligger på /mcp. Middleware, ikke et endpoint (swagger.md).
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path == "/" && HttpMethods.IsGet(context.Request.Method))
+    if (context.Request.Path.Value is "/" or "/api" or "/api/" && HttpMethods.IsGet(context.Request.Method))
     {
-        context.Response.Redirect("/swagger");
+        context.Response.Redirect("/api/swagger");
         return;
     }
 
     await next();
 });
-app.MapOpenApi().AllowAnonymous();
+app.MapOpenApi("/api/openapi/{documentName}.json").AllowAnonymous();
 app.UseSwaggerUI(options =>
 {
-    options.SwaggerEndpoint("/openapi/v1.json", apiName);
+    options.RoutePrefix = "api/swagger";
+    options.SwaggerEndpoint("/api/openapi/v1.json", apiName);
     options.DocumentTitle = apiName;
     options.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.None);
     options.DefaultModelsExpandDepth(-1);
@@ -159,5 +181,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// MCP-serveren. Kræver en gyldig nøgle, og hvert tool har samme [Authorize] som sin API-action (mcp.md).
+app.MapMcp(McpPath.Prefix).RequireAuthorization();
 
 app.Run();
