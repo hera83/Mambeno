@@ -1,9 +1,8 @@
 using api.Services.Mambeno;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace api.Services.ErrorHandling;
+namespace api.Infrastructure.ErrorHandling;
 
 public class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -14,11 +13,14 @@ public class GlobalExceptionHandler(
     {
         var (statusCode, detail) = exception switch
         {
-            MambenoException mambenoException => ((int)mambenoException.StatusCode, mambenoException.Message),
+            MambenoException ex => ((int)ex.StatusCode, ex.Message),
             _ => (StatusCodes.Status500InternalServerError, environment.IsDevelopment() ? exception.Message : null)
         };
 
-        logger.LogError(exception, "Unhandled exception while processing {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
+        var path = httpContext.Features.Get<IExceptionHandlerPathFeature>()?.Path ?? httpContext.Request.Path.Value;
+
+        logger.Log(statusCode >= StatusCodes.Status500InternalServerError ? LogLevel.Error : LogLevel.Warning,
+            exception, "Unhandled exception while processing {Method} {Path}", httpContext.Request.Method, path);
 
         httpContext.Response.StatusCode = statusCode;
 
@@ -26,11 +28,7 @@ public class GlobalExceptionHandler(
         {
             HttpContext = httpContext,
             Exception = exception,
-            ProblemDetails = new ProblemDetails
-            {
-                Status = statusCode,
-                Detail = detail
-            }
+            ProblemDetails = new ProblemDetails { Status = statusCode, Detail = detail }
         });
     }
 }

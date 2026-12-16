@@ -1,4 +1,5 @@
 using api.Dtos.Logs;
+using api.Infrastructure.Logging;
 using api.Services.Logging.Interfaces;
 using Microsoft.Data.Sqlite;
 

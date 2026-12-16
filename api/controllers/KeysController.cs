@@ -1,7 +1,7 @@
 using api.Data;
 using api.Data.Models;
 using api.Dtos.Keys;
-using api.Services.Authentication;
+using api.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

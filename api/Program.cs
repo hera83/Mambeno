@@ -1,8 +1,11 @@
+using System.Net;
 using api.BgWorkers;
 using api.Data;
 using api.Data.Seeds;
-using api.Services.Authentication;
-using api.Services.ErrorHandling;
+using api.Infrastructure.Authentication;
+using api.Infrastructure.ErrorHandling;
+using api.Infrastructure.Logging;
+using api.Infrastructure.OpenApi;
 using api.Services.Logging;
 using api.Services.Logging.Interfaces;
 using api.Services.Mambeno;
@@ -11,19 +14,16 @@ using api.Services.Recipes;
 using api.Services.Recipes.Interfaces;
 using api.Services.RecipeSync;
 using api.Services.RecipeSync.Interfaces;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Serilog.Events;
-using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
+// Navn og miljø-badge til OpenAPI og Swagger UI (swagger.md)
 var apiName = builder.Configuration["Api:Name"] ?? "api";
-
 var environmentName = builder.Environment.EnvironmentName;
 var environmentBadgeColor = environmentName switch
 {
@@ -34,39 +34,33 @@ var environmentBadgeColor = environmentName switch
 var environmentBadgeMarkdown =
     $"![{environmentName}](https://img.shields.io/badge/env-{Uri.EscapeDataString(environmentName)}-{environmentBadgeColor})";
 
-var logDbPath = Path.Combine(builder.Environment.ContentRootPath, "app_dbs", "log.db");
-Directory.CreateDirectory(Path.GetDirectoryName(logDbPath)!);
-
-builder.Host.UseSerilog((_, loggerConfiguration) =>
-{
-    loggerConfiguration
-        .MinimumLevel.Information()
-        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
-        // Hver SQL-kommando logges ellers på Information - under opskrifts-sync'en bliver det til tusindvis af rækker i log.db.
-        .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
-        .Enrich.FromLogContext()
-        .WriteTo.Console()
-        .WriteTo.SQLite(
-            sqliteDbPath: logDbPath,
-            tableName: LogDatabaseSettings.TableName,
-            storeTimestampInUtc: true,
-            maxDatabaseSize: (uint)(LogDatabaseSettings.MaxSizeBytes / (1024 * 1024)),
-            rollOver: false);
-});
-
-builder.Services.AddSingleton(new LogDatabaseSettings(logDbPath));
-builder.Services.AddScoped<ILogQueryService, LogQueryService>();
-builder.Services.AddHostedService<LogCleanupService>();
+// Serilog og log-database (logging.md)
+var logDatabaseSettings = new LogDatabaseSettings(builder.Environment.ContentRootPath);
+Directory.CreateDirectory(Path.GetDirectoryName(logDatabaseSettings.DatabasePath)!);
+builder.Services.AddSingleton(logDatabaseSettings);
+builder.Host.UseSerilog((_, _, loggerConfiguration) => loggerConfiguration
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.SQLite(
+        sqliteDbPath: logDatabaseSettings.DatabasePath,
+        tableName: LogDatabaseSettings.TableName,
+        storeTimestampInUtc: true,
+        maxDatabaseSize: LogDatabaseSettings.SinkMaxSizeMegabytes,
+        rollOver: false));
 
 builder.Services.AddControllers();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+// OpenAPI (swagger.md)
 builder.Services.AddOpenApi(options =>
 {
     options.AddDocumentTransformer<ApiKeySecuritySchemeTransformer>();
+    options.AddOperationTransformer<AccessDescriptionTransformer>();
     options.AddDocumentTransformer((document, _, _) =>
     {
         document.Info.Title = apiName;
@@ -78,15 +72,19 @@ builder.Services.AddOpenApi(options =>
 
 builder.Services.AddHttpClient();
 
-builder.Services.AddDbContext<ApiDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+// app.db (dbcontext.md). Data Source er relativ i appsettings og gøres absolut ud fra ContentRootPath.
+var appDb = new SqliteConnectionStringBuilder(builder.Configuration.GetConnectionString("Default") ?? "Data Source=app_dbs/app.db");
+appDb.DataSource = Path.Combine(builder.Environment.ContentRootPath, appDb.DataSource);
+Directory.CreateDirectory(Path.GetDirectoryName(appDb.DataSource)!);
+builder.Services.AddDbContext<ApiDbContext>(options => options.UseSqlite(appDb.ToString()));
 
+// Authentication (authentication.md)
 builder.Services.AddAuthentication(ApiKeyAuthenticationOptions.Scheme)
-    .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(
-        ApiKeyAuthenticationOptions.Scheme, null);
+    .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationOptions.Scheme, null);
 
 builder.Services.AddAuthorization(options =>
 {
+    // Alt kræver en nøgle, medmindre det har [AllowAnonymous].
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
@@ -95,27 +93,40 @@ builder.Services.AddAuthorization(options =>
         policy.RequireClaim(ApiKeyClaimTypes.KeyType, ApiKeyClaimTypes.Master));
 });
 
+// Repositories
+// Midlertidigt: LogQueryService og RecipeQueryService bliver til repositories i step 05.
+builder.Services.AddScoped<ILogQueryService, LogQueryService>();
+builder.Services.AddScoped<IRecipeQueryService, RecipeQueryService>();
+
+// Managers
+// Midlertidigt: RecipeSyncService bliver til en manager i step 05.
+builder.Services.AddScoped<IRecipeSyncService, RecipeSyncService>();
+
+// Eksterne services
 builder.Services.AddHttpClient("Mambeno")
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All });
 builder.Services.AddScoped<IMambenoConfigurationProvider, MambenoConfigurationProvider>();
 builder.Services.AddScoped<MambenoHttpClientFactory>();
 builder.Services.AddScoped<IMambenoService, MambenoService>();
 
-builder.Services.AddScoped<IRecipeQueryService, RecipeQueryService>();
-builder.Services.AddScoped<IRecipeSyncService, RecipeSyncService>();
+// Workers
+builder.Services.AddHostedService<LogCleanupWorker>();
 builder.Services.AddHostedService<RecipeSyncWorker>();
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<ApiDbContext>();
     await dbContext.Database.MigrateAsync();
     await DataSeeder.SeedAsync(dbContext);
 }
 
+// Exceptions og tomme 4xx/5xx-svar bliver til ProblemDetails (errorhandling.md)
 app.UseExceptionHandler();
+app.UseStatusCodePages();
 
+// GET / -> Swagger UI. Middleware, ikke et endpoint (swagger.md).
 app.Use(async (context, next) =>
 {
     if (context.Request.Path == "/" && HttpMethods.IsGet(context.Request.Method))
@@ -126,9 +137,7 @@ app.Use(async (context, next) =>
 
     await next();
 });
-
 app.MapOpenApi().AllowAnonymous();
-
 app.UseSwaggerUI(options =>
 {
     options.SwaggerEndpoint("/openapi/v1.json", apiName);
@@ -138,7 +147,7 @@ app.UseSwaggerUI(options =>
 });
 
 app.UseHttpsRedirection();
-
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -1,5 +1,5 @@
 using api.Dtos.Logs;
-using api.Services.Authentication;
+using api.Infrastructure.Authentication;
 using api.Services.Logging.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
