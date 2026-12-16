@@ -6,14 +6,20 @@ using api.Infrastructure.Authentication;
 using api.Infrastructure.ErrorHandling;
 using api.Infrastructure.Logging;
 using api.Infrastructure.OpenApi;
-using api.Services.Logging;
-using api.Services.Logging.Interfaces;
+using api.Managers.RecipeSync;
+using api.Managers.RecipeSync.Interfaces;
+using api.Repositories.ApiKeys;
+using api.Repositories.ApiKeys.Interfaces;
+using api.Repositories.Categories;
+using api.Repositories.Categories.Interfaces;
+using api.Repositories.Logs;
+using api.Repositories.Logs.Interfaces;
+using api.Repositories.Recipes;
+using api.Repositories.Recipes.Interfaces;
+using api.Repositories.RecipeSyncRuns;
+using api.Repositories.RecipeSyncRuns.Interfaces;
 using api.Services.Mambeno;
 using api.Services.Mambeno.Interfaces;
-using api.Services.Recipes;
-using api.Services.Recipes.Interfaces;
-using api.Services.RecipeSync;
-using api.Services.RecipeSync.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -94,13 +100,14 @@ builder.Services.AddAuthorization(options =>
 });
 
 // Repositories
-// Midlertidigt: LogQueryService og RecipeQueryService bliver til repositories i step 05.
-builder.Services.AddScoped<ILogQueryService, LogQueryService>();
-builder.Services.AddScoped<IRecipeQueryService, RecipeQueryService>();
+builder.Services.AddScoped<ILogRepository, LogRepository>();
+builder.Services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
+builder.Services.AddScoped<IRecipeSyncRunRepository, RecipeSyncRunRepository>();
 
 // Managers
-// Midlertidigt: RecipeSyncService bliver til en manager i step 05.
-builder.Services.AddScoped<IRecipeSyncService, RecipeSyncService>();
+builder.Services.AddScoped<IRecipeSyncManager, RecipeSyncManager>();
 
 // Eksterne services
 builder.Services.AddHttpClient("Mambeno")

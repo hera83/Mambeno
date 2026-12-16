@@ -34,7 +34,7 @@ public partial class MambenoService
             {
                 // Færre sider end ved start (fx en opskrift slettet undervejs) - indekset bliver
                 // markeret som ufuldstændigt via ReportedTotal, så der ikke slettes på det grundlag.
-                _logger.LogWarning("Mambeno havde færre opskriftssider end forventet (stoppede ved side {Page} af {TotalPages})", page, totalPages);
+                logger.LogWarning("Mambeno havde færre opskriftssider end forventet (stoppede ved side {Page} af {TotalPages})", page, totalPages);
                 break;
             }
 
@@ -87,7 +87,7 @@ public partial class MambenoService
                 catch (JsonException ex)
                 {
                     var id = element.TryGetProperty("id", out var idElement) ? idElement.ToString() : "?";
-                    _logger.LogWarning(ex, "Kunne ikke læse Mambeno-opskrift {MambenoId} - springes over i denne kørsel", id);
+                    logger.LogWarning(ex, "Kunne ikke læse Mambeno-opskrift {MambenoId} - springes over i denne kørsel", id);
                 }
             }
 

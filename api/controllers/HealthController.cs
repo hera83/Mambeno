@@ -1,18 +1,16 @@
-using api.Data;
-using api.Data.Models;
 using api.Dtos.Health;
-using api.Services.RecipeSync;
+using api.Managers.RecipeSync;
+using api.Repositories.RecipeSyncRuns.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace api.Controllers;
 
 [ApiController]
 [Route("[controller]")]
 [AllowAnonymous]
-public class HealthController(ApiDbContext dbContext, IConfiguration configuration) : ControllerBase
+public class HealthController(IRecipeSyncRunRepository recipeSyncRunRepository, IConfiguration configuration) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Get the API status, including when the recipe data was last synced from Mambeno.")]
@@ -24,14 +22,10 @@ public class HealthController(ApiDbContext dbContext, IConfiguration configurati
         var now = DateTime.UtcNow;
         var maxDataAgeDays = RecipeSyncSettings.Load(configuration).MaxDataAgeDays;
 
-        var lastSuccessfulSync = await dbContext.RecipeSyncRuns
-            .Where(r => r.Status == RecipeSyncStatus.Succeeded)
-            .OrderByDescending(r => r.StartedAt)
-            .Select(r => r.FinishedAt ?? r.StartedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-        DateTime? dataLastUpdatedUtc = lastSuccessfulSync == default
+        var lastSuccessfulSync = await recipeSyncRunRepository.GetLastSuccessfulAsync(cancellationToken);
+        DateTime? dataLastUpdatedUtc = lastSuccessfulSync is null
             ? null
-            : DateTime.SpecifyKind(lastSuccessfulSync, DateTimeKind.Utc);
+            : DateTime.SpecifyKind(lastSuccessfulSync.FinishedAt ?? lastSuccessfulSync.StartedAt, DateTimeKind.Utc);
 
         var message = dataLastUpdatedUtc switch
         {
@@ -41,13 +35,7 @@ public class HealthController(ApiDbContext dbContext, IConfiguration configurati
             _ => null
         };
 
-        var response = new HealthResponseDto
-        {
-            Status = message is null ? "Healthy" : "Unhealthy",
-            TimestampUtc = now,
-            DataLastUpdatedUtc = dataLastUpdatedUtc,
-            Message = message
-        };
+        var response = HealthMapper.ToHealthResponseDto(now, dataLastUpdatedUtc, message);
 
         return message is null ? Ok(response) : StatusCode(StatusCodes.Status503ServiceUnavailable, response);
     }

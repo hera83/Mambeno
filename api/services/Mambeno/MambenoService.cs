@@ -6,7 +6,10 @@ using api.Services.Mambeno.Interfaces;
 
 namespace api.Services.Mambeno;
 
-public partial class MambenoService : IMambenoService
+public partial class MambenoService(
+    IMambenoConfigurationProvider configurationProvider,
+    MambenoHttpClientFactory httpClientFactory,
+    ILogger<MambenoService> logger) : IMambenoService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -31,24 +34,10 @@ public partial class MambenoService : IMambenoService
     private static readonly SemaphoreSlim RequestGate = new(1, 1);
     private static DateTime _nextRequestAllowedAtUtc = DateTime.MinValue;
 
-    private readonly IMambenoConfigurationProvider _configurationProvider;
-    private readonly MambenoHttpClientFactory _httpClientFactory;
-    private readonly ILogger<MambenoService> _logger;
-
-    public MambenoService(
-        IMambenoConfigurationProvider configurationProvider,
-        MambenoHttpClientFactory httpClientFactory,
-        ILogger<MambenoService> logger)
-    {
-        _configurationProvider = configurationProvider;
-        _httpClientFactory = httpClientFactory;
-        _logger = logger;
-    }
-
     private async Task<(HttpClient Client, MambenoSettings Settings)> CreateClientAsync(CancellationToken cancellationToken)
     {
-        var settings = await _configurationProvider.GetActiveConfigurationAsync(cancellationToken);
-        var client = _httpClientFactory.Create(settings.BaseUrl, settings.UserAgent, settings.RequestTimeoutSeconds);
+        var settings = await configurationProvider.GetActiveConfigurationAsync(cancellationToken);
+        var client = httpClientFactory.Create(settings.BaseUrl, settings.UserAgent, settings.RequestTimeoutSeconds);
         return (client, settings);
     }
 
@@ -130,7 +119,7 @@ public partial class MambenoService : IMambenoService
 
             var retryDelay = response?.Headers.RetryAfter?.Delta
                              ?? TimeSpan.FromSeconds(settings.RetryBaseDelaySeconds * Math.Pow(2, attempt));
-            _logger.LogWarning(
+            logger.LogWarning(
                 "Midlertidig fejl fra Mambeno ved {Endpoint} ({Reason}); prøver igen om {RetryDelaySeconds} sek. (forsøg {Attempt}/{MaxRetries})",
                 endpoint,
                 response is not null ? $"status {(int)response.StatusCode}" : failure?.Message,

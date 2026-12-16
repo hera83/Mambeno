@@ -1,5 +1,5 @@
 using api.Dtos.Categories;
-using api.Services.Recipes.Interfaces;
+using api.Repositories.Categories.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,13 +9,14 @@ namespace api.Controllers;
 [ApiController]
 [Route("api/v1/categories")]
 [Tags("Categories")]
-public class CategoriesController(IRecipeQueryService recipeQueryService) : ControllerBase
+public class CategoriesController(ICategoryRepository categoryRepository) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Get all categories with their recipe count.")]
     public async Task<ActionResult<List<CategoryDto>>> GetAll(CancellationToken cancellationToken)
     {
-        return Ok(await recipeQueryService.GetCategoriesAsync(cancellationToken));
+        var categories = await categoryRepository.GetAllAsync(cancellationToken);
+        return Ok(categories.Select(x => x.ToCategoryDto()).ToList());
     }
 
     [HttpGet("{id:int}")]
@@ -23,7 +24,7 @@ public class CategoriesController(IRecipeQueryService recipeQueryService) : Cont
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<CategoryDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        var category = await recipeQueryService.GetCategoryAsync(id, cancellationToken);
-        return category is null ? NotFound() : Ok(category);
+        var category = await categoryRepository.GetByIdAsync(id, cancellationToken);
+        return category is null ? NotFound() : Ok(category.ToCategoryDto());
     }
 }

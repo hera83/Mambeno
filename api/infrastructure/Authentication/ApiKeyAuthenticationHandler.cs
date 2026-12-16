@@ -2,10 +2,9 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
-using api.Data;
+using api.Repositories.ApiKeys.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace api.Infrastructure.Authentication;
@@ -15,7 +14,7 @@ public class ApiKeyAuthenticationHandler(
     ILoggerFactory loggerFactory,
     UrlEncoder encoder,
     IConfiguration configuration,
-    ApiDbContext dbContext,
+    IApiKeyRepository apiKeyRepository,
     IProblemDetailsService problemDetailsService) : AuthenticationHandler<ApiKeyAuthenticationOptions>(options, loggerFactory, encoder)
 {
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -36,12 +35,8 @@ public class ApiKeyAuthenticationHandler(
             return Success(new Claim(ApiKeyClaimTypes.KeyType, ApiKeyClaimTypes.Master));
         }
 
-        // 2. Standard-nøgler i tabellen ApiKeys. Slås op via IApiKeyRepository fra step 05.
-        var now = DateTime.UtcNow;
-        var apiKey = await dbContext.ApiKeys.AsNoTracking()
-            .Where(x => x.KeyHash == providedHash && x.IsActive && (x.ExpiresAt == null || x.ExpiresAt > now))
-            .Select(x => new { x.Id })
-            .FirstOrDefaultAsync(Context.RequestAborted);
+        // 2. Standard-nøgler i tabellen ApiKeys.
+        var apiKey = await apiKeyRepository.GetValidByHashAsync(providedHash, Context.RequestAborted);
         if (apiKey is null)
         {
             return AuthenticateResult.Fail("Invalid API key.");

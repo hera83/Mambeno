@@ -1,5 +1,5 @@
 using api.Dtos.Recipes;
-using api.Services.Recipes.Interfaces;
+using api.Repositories.Recipes.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,7 +9,7 @@ namespace api.Controllers;
 [ApiController]
 [Route("api/v1/recipes")]
 [Tags("Recipes")]
-public class RecipesController(IRecipeQueryService recipeQueryService) : ControllerBase
+public class RecipesController(IRecipeRepository recipeRepository) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Search and filter recipes.")]
@@ -19,7 +19,8 @@ public class RecipesController(IRecipeQueryService recipeQueryService) : Control
         [FromQuery] RecipeSearchRequestDto request,
         CancellationToken cancellationToken)
     {
-        return Ok(await recipeQueryService.SearchRecipesAsync(request, cancellationToken));
+        var result = await recipeRepository.SearchAsync(request.ToSearchRecipesDto(), cancellationToken);
+        return Ok(result.ToRecipeSearchResponseDto());
     }
 
     [HttpGet("{id:int}")]
@@ -27,7 +28,7 @@ public class RecipesController(IRecipeQueryService recipeQueryService) : Control
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<RecipeDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        var recipe = await recipeQueryService.GetRecipeAsync(id, cancellationToken);
-        return recipe is null ? NotFound() : Ok(recipe);
+        var recipe = await recipeRepository.GetByIdAsync(id, cancellationToken);
+        return recipe is null ? NotFound() : Ok(recipe.ToRecipeDto());
     }
 }
