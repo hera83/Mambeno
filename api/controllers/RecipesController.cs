@@ -14,21 +14,23 @@ public class RecipesController(IRecipeRepository recipeRepository) : ControllerB
     [HttpGet]
     [EndpointSummary("Search and filter recipes.")]
     [EndpointDescription("All filters are combined (AND). Text search is case-insensitive for a-z.")]
+    [ProducesResponseType<SearchRecipesResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
-    public async Task<ActionResult<RecipeSearchResponseDto>> Search(
-        [FromQuery] RecipeSearchRequestDto request,
+    public async Task<ActionResult<SearchRecipesResponseDto>> Search(
+        [FromQuery] SearchRecipesRequestDto request,
         CancellationToken cancellationToken)
     {
         var result = await recipeRepository.SearchAsync(request.ToSearchRecipesDto(), cancellationToken);
-        return Ok(result.ToRecipeSearchResponseDto());
+        return Ok(result.ToSearchRecipesResponseDto());
     }
 
     [HttpGet("{id:int}")]
     [EndpointSummary("Get a single recipe.")]
+    [ProducesResponseType<GetByIdRecipesResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    public async Task<ActionResult<RecipeDto>> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<GetByIdRecipesResponseDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var recipe = await recipeRepository.GetByIdAsync(id, cancellationToken);
-        return recipe is null ? NotFound() : Ok(recipe.ToRecipeDto());
+        return recipe is null ? NotFound() : Ok(recipe.ToGetByIdRecipesResponseDto());
     }
 }

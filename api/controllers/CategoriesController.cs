@@ -13,18 +13,19 @@ public class CategoriesController(ICategoryRepository categoryRepository) : Cont
 {
     [HttpGet]
     [EndpointSummary("Get all categories with their recipe count.")]
-    public async Task<ActionResult<List<CategoryDto>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<List<GetAllCategoriesResponseDto>>> GetAll(CancellationToken cancellationToken)
     {
         var categories = await categoryRepository.GetAllAsync(cancellationToken);
-        return Ok(categories.Select(x => x.ToCategoryDto()).ToList());
+        return Ok(categories.Select(x => x.ToGetAllCategoriesResponseDto()).ToList());
     }
 
     [HttpGet("{id:int}")]
     [EndpointSummary("Get a single category.")]
+    [ProducesResponseType<GetByIdCategoriesResponseDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
-    public async Task<ActionResult<CategoryDto>> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<GetByIdCategoriesResponseDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var category = await categoryRepository.GetByIdAsync(id, cancellationToken);
-        return category is null ? NotFound() : Ok(category.ToCategoryDto());
+        return category is null ? NotFound() : Ok(category.ToGetByIdCategoriesResponseDto());
     }
 }

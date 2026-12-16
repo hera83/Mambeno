@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace api.Dtos.Recipes;
 
-/// <summary>Query-parametre til GET /api/v1/recipes - samme navne og betydning som i Mors Opskrifter.</summary>
-public class RecipeSearchRequestDto
+// Query-parametre til GET /api/v1/recipes - samme navne og betydning som i Mors Opskrifter.
+[Description("Filters, sorting and paging for the recipe search. Same names and meaning as in Mors Opskrifter. All filters are optional and combined (AND).")]
+public class SearchRecipesRequestDto
 {
     [Description("Free text in title, description, category, notes or ingredient names.")]
     [FromQuery(Name = "search")]

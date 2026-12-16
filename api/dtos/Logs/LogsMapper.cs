@@ -4,22 +4,22 @@ namespace api.Dtos.Logs;
 
 public static class LogsMapper
 {
-    public static SearchLogsDto ToSearchLogsDto(this LogSearchRequestDto request) => new()
+    public static SearchLogsDto ToSearchLogsDto(this SearchLogsRequestDto request) => new()
     {
         Level = request.Level,
-        Text = request.Search,
-        FromUtc = AsUtc(request.From),
-        ToUtc = AsUtc(request.To),
+        Text = request.Text,
+        FromUtc = AsUtc(request.FromUtc),
+        ToUtc = AsUtc(request.ToUtc),
         Page = request.Page,
         PageSize = request.PageSize
     };
 
-    public static LogSearchResponseDto ToLogSearchResponseDto(this LogSearchResultDto result) => new()
+    public static SearchLogsResponseDto ToSearchLogsResponseDto(this LogSearchResultDto result) => new()
     {
-        Items = result.Items.Select(x => new LogEntryDto
+        Items = result.Items.Select(x => new LogItemDto
         {
             Id = x.Id,
-            Timestamp = x.TimestampUtc,
+            TimestampUtc = x.TimestampUtc,
             Level = x.Level,
             Message = x.Message,
             Exception = x.Exception,

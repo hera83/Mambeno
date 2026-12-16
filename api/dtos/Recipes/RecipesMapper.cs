@@ -1,6 +1,5 @@
 using api.Dtos.Categories;
 using api.Repositories.Recipes.Dtos;
-using RepositoryRecipeDto = api.Repositories.Recipes.Dtos.RecipeDto;
 
 namespace api.Dtos.Recipes;
 
@@ -9,7 +8,7 @@ public static class RecipesMapper
     /// <summary>Mambeno har ingen forfatter pr. opskrift.</summary>
     public const string Author = "Mambeno";
 
-    public static SearchRecipesDto ToSearchRecipesDto(this RecipeSearchRequestDto request) => new()
+    public static SearchRecipesDto ToSearchRecipesDto(this SearchRecipesRequestDto request) => new()
     {
         Search = request.Search,
         Category = request.Category,
@@ -28,43 +27,44 @@ public static class RecipesMapper
         PageSize = request.PageSize
     };
 
-    public static RecipeSearchResponseDto ToRecipeSearchResponseDto(this RecipeSearchResultDto result) => new()
+    public static SearchRecipesResponseDto ToSearchRecipesResponseDto(this RecipeSearchResultDto result) => new()
     {
-        Items = result.Items.Select(x => x.ToRecipeDto()).ToList(),
+        Items = result.Items.Select(x => Fill(new RecipeItemDto(), x)).ToList(),
         TotalCount = result.TotalCount,
         Page = result.Page,
         PageSize = result.PageSize,
         TotalPages = (int)Math.Ceiling(result.TotalCount / (double)result.PageSize)
     };
 
+    public static GetByIdRecipesResponseDto ToGetByIdRecipesResponseDto(this RecipeDto recipe) =>
+        Fill(new GetByIdRecipesResponseDto(), recipe);
+
     // Felterne følger Mors Opskrifter: tider og portioner er 0 og tekster tomme, når Mambeno ikke har angivet dem.
-    public static RecipeDto ToRecipeDto(this RepositoryRecipeDto recipe)
+    private static T Fill<T>(T target, RecipeDto recipe) where T : RecipeItemDto
     {
         var prep = recipe.KitchenTimeMinutes ?? 0;
         var cook = recipe.WaitingTimeMinutes ?? 0;
 
-        return new RecipeDto
-        {
-            Id = recipe.Id,
-            Title = recipe.Title,
-            CategoryId = recipe.PrimaryCategory?.Id,
-            Category = recipe.PrimaryCategory?.Name ?? string.Empty,
-            CategoryIcon = recipe.PrimaryCategory?.Icon ?? CategoriesMapper.DefaultIcon,
-            PrepTimeMinutes = prep,
-            CookTimeMinutes = cook,
-            TotalTimeMinutes = prep + cook,
-            Servings = recipe.Servings ?? 0,
-            Difficulty = null,
-            Author = Author,
-            Notes = recipe.Notes ?? string.Empty,
-            LastModified = recipe.SourceModifiedAt,
-            ImageUrl = null,
-            Ingredients = recipe.Ingredients.Select(ToIngredientDto).ToList(),
-            Steps = recipe.Steps,
-            Description = recipe.Description ?? string.Empty,
-            Categories = recipe.Categories.Select(ToRecipeCategoryDto).ToList(),
-            SourceUrl = recipe.SourceUrl
-        };
+        target.Id = recipe.Id;
+        target.Title = recipe.Title;
+        target.CategoryId = recipe.PrimaryCategory?.Id;
+        target.Category = recipe.PrimaryCategory?.Name ?? string.Empty;
+        target.CategoryIcon = recipe.PrimaryCategory?.Icon ?? CategoriesMapper.DefaultIcon;
+        target.PrepTimeMinutes = prep;
+        target.CookTimeMinutes = cook;
+        target.TotalTimeMinutes = prep + cook;
+        target.Servings = recipe.Servings ?? 0;
+        target.Difficulty = null;
+        target.Author = Author;
+        target.Notes = recipe.Notes ?? string.Empty;
+        target.LastModified = recipe.SourceModifiedAt;
+        target.ImageUrl = null;
+        target.Ingredients = recipe.Ingredients.Select(ToIngredientDto).ToList();
+        target.Steps = recipe.Steps;
+        target.Description = recipe.Description ?? string.Empty;
+        target.Categories = recipe.Categories.Select(ToRecipeCategoryDto).ToList();
+        target.SourceUrl = recipe.SourceUrl;
+        return target;
     }
 
     private static IngredientDto ToIngredientDto(RecipeIngredientDto ingredient) => new()

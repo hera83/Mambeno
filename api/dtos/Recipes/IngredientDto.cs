@@ -1,22 +1,25 @@
+using System.ComponentModel;
+
 namespace api.Dtos.Recipes;
 
-/// <summary>En ingredienslinje, fx "2 dl mælk". Samme form som Mors Opskrifters IngredientDto.</summary>
+[Description("An ingredient line, e.g. \"2 dl mælk\". Same shape as IngredientDto in Mors Opskrifter.")]
 public class IngredientDto
 {
-    /// <summary>Mængden præcis som den står hos Mambeno, fx "0.5". Tom hvis der ikke er en mængde.</summary>
+    [Description("The amount exactly as at Mambeno, e.g. \"0.5\". Empty if there is no amount.")]
     public string Amount { get; set; } = string.Empty;
 
-    /// <summary>Mængden som tal, eller null hvis der ikke er en mængde.</summary>
+    [Description("The amount as a number, or null if there is no amount.")]
     public double? Quantity { get; set; }
 
+    [Description("The unit, e.g. \"dl\" or \"stk\". Empty if there is none.")]
     public string Unit { get; set; } = string.Empty;
 
-    /// <summary>Ingrediensens navn inkl. Mambenos note, fx "grillost - også kaldet halloumi".</summary>
+    [Description("The ingredient's name including Mambeno's note, e.g. \"grillost - også kaldet halloumi\".")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Ekstra felt: Mambenos ingrediensgruppe, fx "Dressing" eller "Dej". Null når opskriften ikke er grupperet.</summary>
+    [Description("Extra field: Mambeno's ingredient group, e.g. \"Dressing\" or \"Dej\". Null when the recipe isn't grouped.")]
     public string? Group { get; set; }
 
-    /// <summary>Ekstra felt: id på en anden opskrift i dette API, hvis ingrediensen selv er en opskrift (fx burgerboller).</summary>
+    [Description("Extra field: id of another recipe in this API if the ingredient is itself a recipe (e.g. burger buns), otherwise null.")]
     public int? LinkedRecipeId { get; set; }
 }

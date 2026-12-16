@@ -4,7 +4,7 @@ namespace api.Dtos.Keys;
 
 public static class KeysMapper
 {
-    public static ApiKeyResponseDto ToApiKeyResponseDto(this ApiKeyDto key) => new()
+    public static GetAllKeysResponseDto ToGetAllKeysResponseDto(this ApiKeyDto key) => new()
     {
         Id = key.Id,
         Name = key.Name,
@@ -13,12 +13,42 @@ public static class KeysMapper
         ContactName = key.ContactName,
         ContactNote = key.ContactNote,
         ExpiresAt = key.ExpiresAt,
+        RolledOverAt = key.RolledOverAt,
         CreatedAt = key.CreatedAt,
-        RolledOverAt = key.RolledOverAt
+        UpdatedAt = key.UpdatedAt
     };
 
-    public static ApiKeyCreatedResponseDto ToApiKeyCreatedResponseDto(this IssuedApiKeyDto issued) => new()
+    public static GetByIdKeysResponseDto ToGetByIdKeysResponseDto(this ApiKeyDto key) => new()
     {
+        Id = key.Id,
+        Name = key.Name,
+        KeyPreview = key.KeyPreview,
+        IsActive = key.IsActive,
+        ContactName = key.ContactName,
+        ContactNote = key.ContactNote,
+        ExpiresAt = key.ExpiresAt,
+        RolledOverAt = key.RolledOverAt,
+        CreatedAt = key.CreatedAt,
+        UpdatedAt = key.UpdatedAt
+    };
+
+    public static UpdateKeysResponseDto ToUpdateKeysResponseDto(this ApiKeyDto key) => new()
+    {
+        Id = key.Id,
+        Name = key.Name,
+        KeyPreview = key.KeyPreview,
+        IsActive = key.IsActive,
+        ContactName = key.ContactName,
+        ContactNote = key.ContactNote,
+        ExpiresAt = key.ExpiresAt,
+        RolledOverAt = key.RolledOverAt,
+        CreatedAt = key.CreatedAt,
+        UpdatedAt = key.UpdatedAt
+    };
+
+    public static CreateKeysResponseDto ToCreateKeysResponseDto(this IssuedApiKeyDto issued) => new()
+    {
+        Key = issued.RawKey,
         Id = issued.ApiKey.Id,
         Name = issued.ApiKey.Name,
         KeyPreview = issued.ApiKey.KeyPreview,
@@ -26,12 +56,27 @@ public static class KeysMapper
         ContactName = issued.ApiKey.ContactName,
         ContactNote = issued.ApiKey.ContactNote,
         ExpiresAt = issued.ApiKey.ExpiresAt,
-        CreatedAt = issued.ApiKey.CreatedAt,
         RolledOverAt = issued.ApiKey.RolledOverAt,
-        Key = issued.RawKey
+        CreatedAt = issued.ApiKey.CreatedAt,
+        UpdatedAt = issued.ApiKey.UpdatedAt
     };
 
-    public static CreateApiKeyDto ToCreateApiKeyDto(this CreateApiKeyRequestDto request) => new()
+    public static RolloverKeysResponseDto ToRolloverKeysResponseDto(this IssuedApiKeyDto issued) => new()
+    {
+        Key = issued.RawKey,
+        Id = issued.ApiKey.Id,
+        Name = issued.ApiKey.Name,
+        KeyPreview = issued.ApiKey.KeyPreview,
+        IsActive = issued.ApiKey.IsActive,
+        ContactName = issued.ApiKey.ContactName,
+        ContactNote = issued.ApiKey.ContactNote,
+        ExpiresAt = issued.ApiKey.ExpiresAt,
+        RolledOverAt = issued.ApiKey.RolledOverAt,
+        CreatedAt = issued.ApiKey.CreatedAt,
+        UpdatedAt = issued.ApiKey.UpdatedAt
+    };
+
+    public static CreateApiKeyDto ToCreateApiKeyDto(this CreateKeysRequestDto request) => new()
     {
         Name = request.Name,
         ContactName = request.ContactName,
@@ -39,7 +84,7 @@ public static class KeysMapper
         ExpiresAt = request.ExpiresAt
     };
 
-    public static UpdateApiKeyDto ToUpdateApiKeyDto(this UpdateApiKeyRequestDto request) => new()
+    public static UpdateApiKeyDto ToUpdateApiKeyDto(this UpdateKeysRequestDto request) => new()
     {
         Name = request.Name,
         IsActive = request.IsActive,

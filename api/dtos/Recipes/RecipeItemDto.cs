@@ -1,0 +1,64 @@
+using System.ComponentModel;
+
+namespace api.Dtos.Recipes;
+
+[Description("A recipe with ingredients and method. The fields up to and including steps have the same name, type and order as RecipeDto in Mors Opskrifter; the fields after them are extra Mambeno data.")]
+public class RecipeItemDto
+{
+    [Description("The recipe's id in this API.")]
+    public int Id { get; set; }
+
+    [Description("The recipe's title.")]
+    public string Title { get; set; } = string.Empty;
+
+    [Description("The most specific of the recipe's categories (the one with the fewest recipes). See categories for all of them. Null if the recipe has no category.")]
+    public int? CategoryId { get; set; }
+
+    [Description("Name of the category in categoryId (empty if the recipe has no category).")]
+    public string Category { get; set; } = string.Empty;
+
+    [Description("Icon name (Material Symbols) of the category in categoryId. \"cookie\" if none is set.")]
+    public string CategoryIcon { get; set; } = string.Empty;
+
+    [Description("Mambeno's \"Køkkentid\" (hands-on time) in minutes. 0 if not specified.")]
+    public int PrepTimeMinutes { get; set; }
+
+    [Description("Mambeno's \"Ventetid\" (waiting time) in minutes. 0 if not specified.")]
+    public int CookTimeMinutes { get; set; }
+
+    [Description("Hands-on time + waiting time in minutes. 0 if not specified.")]
+    public int TotalTimeMinutes { get; set; }
+
+    [Description("Number of servings. 0 if not specified.")]
+    public int Servings { get; set; }
+
+    [Description("Always null. Mambeno doesn't specify a difficulty.")]
+    public Difficulty? Difficulty { get; set; }
+
+    [Description("Always \"Mambeno\".")]
+    public string Author { get; set; } = string.Empty;
+
+    [Description("Mambeno's \"Tip\" for the recipe (empty if none).")]
+    public string Notes { get; set; } = string.Empty;
+
+    [Description("When the recipe was last modified at Mambeno (UTC).")]
+    public DateTime LastModified { get; set; }
+
+    [Description("Always null. Images are not copied from Mambeno.")]
+    public string? ImageUrl { get; set; }
+
+    [Description("The ingredients in order.")]
+    public List<IngredientDto> Ingredients { get; set; } = [];
+
+    [Description("The method's steps in order. If the steps are grouped (e.g. \"Dag 1\"/\"Dag 2\"), the group is written in front of the first step in the group.")]
+    public List<string> Steps { get; set; } = [];
+
+    [Description("Extra field: Mambeno's description of the dish (empty if none).")]
+    public string Description { get; set; } = string.Empty;
+
+    [Description("Extra field: all the categories the recipe is in, sorted by name.")]
+    public List<RecipeCategoryDto> Categories { get; set; } = [];
+
+    [Description("Extra field: link to the recipe on mambeno.dk.")]
+    public string SourceUrl { get; set; } = string.Empty;
+}
