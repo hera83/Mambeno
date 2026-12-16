@@ -24,8 +24,8 @@ public class KeysController(ApiDbContext dbContext) : ControllerBase
         return Ok(keys);
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<ApiKeyResponseDto>> GetById(int id, CancellationToken cancellationToken)
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ApiKeyResponseDto>> GetById(Guid id, CancellationToken cancellationToken)
     {
         var key = await dbContext.ApiKeys.FindAsync([id], cancellationToken);
         if (key is null)
@@ -60,9 +60,9 @@ public class KeysController(ApiDbContext dbContext) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = apiKey.Id }, response);
     }
 
-    [HttpPut("{id:int}")]
+    [HttpPut("{id:guid}")]
     public async Task<ActionResult<ApiKeyResponseDto>> Update(
-        int id,
+        Guid id,
         UpdateApiKeyRequestDto request,
         CancellationToken cancellationToken)
     {
@@ -83,8 +83,8 @@ public class KeysController(ApiDbContext dbContext) : ControllerBase
         return Ok(ToResponseDto(key));
     }
 
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var key = await dbContext.ApiKeys.FindAsync([id], cancellationToken);
         if (key is null)
@@ -98,8 +98,8 @@ public class KeysController(ApiDbContext dbContext) : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("{id:int}/rollover")]
-    public async Task<ActionResult<ApiKeyCreatedResponseDto>> Rollover(int id, CancellationToken cancellationToken)
+    [HttpPost("{id:guid}/rollover")]
+    public async Task<ActionResult<ApiKeyCreatedResponseDto>> Rollover(Guid id, CancellationToken cancellationToken)
     {
         var key = await dbContext.ApiKeys.FindAsync([id], cancellationToken);
         if (key is null)
