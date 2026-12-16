@@ -1,6 +1,6 @@
 # Mambeno API
 
-Et selvhostet REST API, der holder en lokal kopi af alle opskrifter og kategorier fra [mambeno.dk](https://mambeno.dk) og stiller dem til rådighed for dine egne apps, scripts og automatiseringer.
+Et selvhostet REST API, der holder en lokal kopi af alle opskrifter og kategorier fra [mambeno.dk](https://mambeno.dk) og stiller dem til rådighed for dine egne apps, scripts og automatiseringer. Det har også en MCP-server, så AI-assistenter som Claude kan søge i opskrifterne for dig.
 
 Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene har samme form som "Mors Opskrifter"-API'et, så en klient kan flette de to kilder sammen.
 
@@ -21,6 +21,7 @@ Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene h
 - **Søgning og filtrering** på tekst, kategori, ingredienser, samlet tid og ændringsdato, med sortering og sideinddeling.
 - **API-nøgler** (`x-api-key`) på alle endpoints. Med en master-nøgle opretter du almindelige nøgler til dine klienter.
 - **Swagger UI** til at afprøve API'et direkte i browseren.
+- **MCP-server** på `/mcp` med de samme funktioner og den samme adgang som API'et, så en AI-assistent kan finde opskrifter, lave indkøbslister og, med master-nøglen, administrere nøgler.
 - **Health-endpoint**, der fortæller hvornår data sidst blev opdateret.
 
 ## Endpoints
@@ -31,11 +32,30 @@ Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene h
 | `GET` | `/api/v1/recipes/{id}` | API-nøgle | Én opskrift med ingredienser og fremgangsmåde |
 | `GET` | `/api/v1/categories` | API-nøgle | Alle kategorier med antal opskrifter |
 | `GET` | `/api/v1/categories/{id}` | API-nøgle | Én kategori |
-| `GET` | `/health` | Åben | Status og tidspunkt for seneste synkronisering |
-| | `/keys/...` | Master-nøgle | Opret, ret, forny og slet API-nøgler |
-| `GET` | `/log` | Master-nøgle | Søg i applikationens log |
+| `GET` | `/api/Health/Get` | Åben | Status og tidspunkt for seneste synkronisering |
+| | `/api/Keys/...` | Master-nøgle | Opret, ret, forny og slet API-nøgler (`GetAll`, `GetById/{id}`, `Create`, `Update/{id}`, `Delete/{id}`, `Rollover/{id}`) |
+| `GET` | `/api/Logs/Search` | Master-nøgle | Søg i applikationens log |
+| `POST` | `/mcp` | API-nøgle | MCP-server til AI-assistenter (se [MCP](#mcp-til-ai-assistenter)) |
 
-Alle parametre og svar er dokumenteret i Swagger UI på `/swagger`.
+Alle parametre og svar er dokumenteret i Swagger UI på `/api/swagger`. `GET /` sender dertil.
+
+## MCP til AI-assistenter
+
+MCP-serveren på `/mcp` giver AI-assistenter adgang til de samme funktioner som API'et: søg og hent opskrifter og kategorier, tjek status og, med master-nøglen, administrér API-nøgler og søg i loggen. Den bruger de samme API-nøgler i headeren `x-api-key`, og en nøgle har samme adgang begge steder. Giv assistenten en almindelig nøgle, ikke master-nøglen, medmindre den skal administrere nøgler.
+
+Tilføj serveren i Claude Code:
+
+```bash
+claude mcp add --transport http mambeno http://<server>:5000/mcp --header "x-api-key: <din-nøgle>"
+```
+
+Eller i en `.mcp.json` hos klienten (nøglen er en hemmelighed, så filen må ikke committes):
+
+```json
+{ "mcpServers": { "mambeno": { "type": "http", "url": "http://<server>:5000/mcp", "headers": { "x-api-key": "<din-nøgle>" } } } }
+```
+
+Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
 
 ## Installation med Docker
 
@@ -77,19 +97,19 @@ Master-nøglen giver fuld adgang, også til at oprette og slette andre nøgler. 
 docker compose up -d --build
 ```
 
-API'et kører nu på port **8080**. Følg med i loggen:
+API'et kører nu på port **5000**. Følg med i loggen:
 
 ```bash
 docker compose logs -f
 ```
 
-Ved første opstart er databasen tom, og den første synkronisering går i gang med det samme. Det tager et stykke tid, fordi der er bevidst pause mellem forespørgslerne til Mambeno. Indtil den er færdig, svarer `/health` med `503`.
+Ved første opstart er databasen tom, og den første synkronisering går i gang med det samme. Det tager et stykke tid, fordi der er bevidst pause mellem forespørgslerne til Mambeno. Indtil den er færdig, svarer `/api/Health/Get` med `503`.
 
 ### 4. Opret en API-nøgle til dine klienter
 
-1. Åbn `http://<server>:8080` i en browser. Du sendes videre til Swagger UI.
+1. Åbn `http://<server>:5000` i en browser. Du sendes videre til Swagger UI på `/api/swagger`.
 2. Klik **Authorize**, og indsæt master-nøglen.
-3. Kør `POST /Keys/Create` med fx:
+3. Kør `POST /api/Keys/Create` med fx:
    ```json
    { "name": "Min app" }
    ```
@@ -98,7 +118,7 @@ Ved første opstart er databasen tom, og den første synkronisering går i gang 
 ### 5. Prøv det
 
 ```bash
-curl -H "x-api-key: <din-nøgle>" "http://<server>:8080/api/v1/recipes?search=lasagne"
+curl -H "x-api-key: <din-nøgle>" "http://<server>:5000/api/v1/recipes?search=lasagne"
 ```
 
 ## Konfiguration
@@ -112,7 +132,7 @@ Indstillinger sættes i `.env` og overskriver `appsettings.json`. Navnene bruger
 | `RecipeSync__DailyRunTime` | `03:30:00` | Tidspunkt for den daglige synkronisering |
 | `RecipeSync__TimeZone` | `Europe/Copenhagen` | Tidszone for tidspunktet ovenfor |
 | `RecipeSync__RetryDelayMinutes` | `60` | Ventetid før nyt forsøg efter en fejl |
-| `RecipeSync__MaxDataAgeDays` | `7` | `/health` melder fejl, hvis data er ældre end dette |
+| `RecipeSync__MaxDataAgeDays` | `7` | `/api/Health/Get` melder fejl, hvis data er ældre end dette |
 | `RecipeSync__RefreshPerRun` | `100` | Antal ældre opskrifter, der genhentes for en sikkerheds skyld pr. kørsel |
 | `RecipeSync__MaxDeletionPercent` | `5` | Maks. andel af opskrifterne, der må slettes i én kørsel |
 | `RecipeSync__MaxDeletionsAlwaysAllowed` | `10` | Antal sletninger, der altid er tilladt |
@@ -143,11 +163,26 @@ git pull
 docker compose up -d --build
 ```
 
-Databasen opgraderes automatisk ved opstart.
+Databasen opgraderes automatisk ved opstart. Containerens tidszone er dansk tid (`TZ=Europe/Copenhagen`), men alle tidspunkter i API'et er UTC.
+
+#### Fra en version uden MCP
+
+Versionen med MCP-serveren ændrer nogle adresser. Opskrifts- og kategori-endpoints (`/api/v1/...`) og deres svar er uændrede.
+
+| Før | Nu |
+|---|---|
+| Port `8080` | Port `5000`. Ret din reverse proxy eller `ports` i `docker-compose.yml`, hvis du vil beholde 8080. |
+| `/swagger` | `/api/swagger` |
+| `GET /health` | `GET /api/Health/Get` |
+| `/keys/...` | `/api/Keys/GetAll`, `/api/Keys/GetById/{id}`, `/api/Keys/Create`, `/api/Keys/Update/{id}`, `/api/Keys/Delete/{id}`, `/api/Keys/Rollover/{id}` |
+| `GET /log?search=…&from=…&to=…` | `GET /api/Logs/Search?text=…&fromUtc=…&toUtc=…` |
+| API-nøglernes `id` er et heltal | `id` er et GUID. Eksisterende nøgler får nye id'er ved opdateringen, men selve nøglerne virker uændret. |
+
+Volumerne `app_dbs` og `app_files` hedder det samme som før, så databasen og API-nøglerne følger med.
 
 ### HTTPS
 
-Containeren kører kun HTTP. Skal API'et være tilgængeligt udefra, så sæt en reverse proxy foran, fx Caddy, nginx eller Traefik, og lad den håndtere certifikatet.
+Containeren kører kun HTTP. Skal API'et være tilgængeligt udefra, så sæt en reverse proxy foran, fx Caddy, nginx eller Traefik, og lad den håndtere certifikatet. MCP-serveren svarer med server-sent events, så slå buffering fra for `/mcp` i proxyen (fx `proxy_buffering off;` i nginx).
 
 ## Lokal udvikling
 
@@ -157,7 +192,7 @@ Kræver [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet run --project api
 ```
 
-API'et kører på `http://localhost:5193` med Swagger UI på `/swagger`. Lokale indstillinger, herunder master-nøglen, hører hjemme i `api/appsettings.Development.json` eller `dotnet user-secrets` og må aldrig committes.
+API'et kører på `http://localhost:5193` med Swagger UI på `/api/swagger` og MCP-serveren på `/mcp`. Lokale indstillinger, herunder master-nøglen, hører hjemme i `api/appsettings.Development.json` eller `dotnet user-secrets` og må aldrig committes.
 
 ## Ansvar og forbehold
 
