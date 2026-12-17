@@ -1,11 +1,12 @@
 using System.Text.RegularExpressions;
 
-namespace api.Managers.Recipes;
+namespace api.Managers.Ingredients;
 
 /// <summary>
 /// Afgør ud fra en ingrediens' navn (uden Mambenos note), om den er en basisvare, der normalt allerede findes i et
 /// køkken (krydderier, mel, olie, salt, bagepapir …), eller en indkøbsvare, der skal købes til opskriften (mælk, kød,
-/// æg, grønt …). Ren og uden afhængigheder: RecipeManager bruger den for både API'et og MCP-delen.
+/// æg, grønt …). Ren og uden afhængigheder: RecipeManager og IngredientManager bruger den for både API'et og MCP-delen.
+/// En manuel rettelse (tabellen IngredientClassifications) vinder over reglerne, se <see cref="IsStaple(int?, string?, IReadOnlyDictionary{int, bool})"/>.
 /// </summary>
 /// <remarks>
 /// Navnet læses som en dansk navneforbindelse:
@@ -77,7 +78,14 @@ public static partial class StapleClassifier
         "salvie", "merian", "ingefær", "purløg", "fennikelfrø", "kommen"
     ];
 
-    /// <summary>True, hvis ingrediensen med navnet <paramref name="name"/> er en basisvare.</summary>
+    /// <summary>
+    /// Basisvare efter en manuel rettelse, hvis ingrediensen har en i <paramref name="corrections"/> (ingrediens-id → IsStaple),
+    /// og ellers efter reglerne for navnet.
+    /// </summary>
+    public static bool IsStaple(int? ingredientId, string? name, IReadOnlyDictionary<int, bool> corrections) =>
+        ingredientId is { } id && corrections.TryGetValue(id, out var isStaple) ? isStaple : IsStaple(name);
+
+    /// <summary>True, hvis ingrediensen med navnet <paramref name="name"/> (uden note) er en basisvare efter reglerne.</summary>
     public static bool IsStaple(string? name)
     {
         var text = Normalize(name);

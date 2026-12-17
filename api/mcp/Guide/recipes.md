@@ -50,13 +50,15 @@ Each ingredient has `text`, the whole line written the way a Danish recipe write
 Present a recipe like this: the picture from `imageUrl` if your client can show images (not the default image, see the topic `images`), the title, the number of servings and the total time, then the ingredients as a list of their `text` lines in the given order with a heading for each `group`, then the steps as a numbered list, and `sourceUrl` at the end. Use `amount`, `quantity` and `unit` only to calculate, e.g. to merge a shopping list. Translate if the user doesn't read Danish.
 
 ## Pantry staples (`isStaple`)
-Each ingredient has `isStaple`. It's true for a pantry staple, something a normal kitchen already has and that isn't bought for one recipe, and false for a grocery to buy for the recipe. The server decides it from the ingredient's name, so the same ingredient is the same in every recipe and in every amount:
+Each ingredient has `isStaple`. It's true for a pantry staple, something a normal kitchen already has and that isn't bought for one recipe, and false for a grocery to buy for the recipe. The server decides it from the ingredient's name, unless the ingredient has a manual correction, so the same ingredient is the same in every recipe and in every amount:
 - staples: salt, pepper and dried or ground spices ("tørret oregano", "stødt kanel", "karry", "paprika"), oil, vinegar, flour, sugar, syrup, honey, baking powder, baking soda, dry yeast, cornstarch, cocoa, breadcrumbs, stock ("bouillon", "fond"), soy sauce, ketchup, mustard, tomato paste, garlic, butter, water and ice cubes, and kitchen supplies like baking paper, foil, freezer bags, muffin cups and skewers,
 - groceries: everything else, e.g. milk, cream and cheese, meat and fish, eggs, fruit and vegetables, onions, fresh herbs ("frisk basilikum", "persille", "dild"), fresh yeast ("gær"), pasta, rice and bread, canned tomatoes, mayonnaise and other sauces.
 
 The word "frisk" (fresh) or "syltet" (pickled) always makes an ingredient a grocery, and only the ingredient itself counts, not what it comes in: "tun i olie" (tuna in oil) is a grocery, "olie til friture" (oil for frying) a staple. With alternatives ("frisk eller tørret timian") the ingredient is a staple if one of them is.
 
 `isStaple` is a guide, not a promise: tell the user to check the staples at home rather than leaving them out silently.
+
+The master key can correct an ingredient's `isStaple` with `ingredients_update` (the `id` is the ingredient's `ingredientId`). The correction wins over the rules in every recipe. See the guide topic `ingredients`.
 
 ## Servings (scaling to a number of people)
 Most recipes are for 4 servings, which Mambeno describes as "2 voksne og 2 børn" (2 adults and 2 children). One serving is one person, but adults eat more than children, so 5 adults may need 6 servings.

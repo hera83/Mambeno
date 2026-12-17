@@ -1,5 +1,7 @@
 using System.Globalization;
+using api.Managers.Ingredients;
 using api.Managers.Recipes.Interfaces;
+using api.Repositories.IngredientClassifications.Interfaces;
 using api.Repositories.Recipes.Dtos;
 using api.Repositories.Recipes.Interfaces;
 
@@ -8,9 +10,13 @@ namespace api.Managers.Recipes;
 /// <summary>
 /// Læser opskrifter og regner dem om til et ønsket antal portioner. Bruges af både RecipesController og RecipesTools.
 /// Uden et ønsket antal bruges <c>Recipes:DefaultServings</c>, hvis den er sat (1-100), og ellers opskriftens eget antal.
-/// Hver ingrediens får IsStaple fra StapleClassifier, så API og MCP viser de samme basisvarer.
+/// Hver ingrediens får IsStaple fra en manuel rettelse (IIngredientClassificationRepository), hvis den har en, og ellers
+/// fra reglerne i StapleClassifier, så API og MCP viser de samme basisvarer.
 /// </summary>
-public class RecipeManager(IRecipeRepository recipeRepository, IConfiguration configuration) : IRecipeManager
+public class RecipeManager(
+    IRecipeRepository recipeRepository,
+    IIngredientClassificationRepository classificationRepository,
+    IConfiguration configuration) : IRecipeManager
 {
     /// <summary>Konfigurationsnøglen for standardantallet af portioner. 0 eller tom betyder opskriftens eget antal.</summary>
     public const string DefaultServingsKey = "Recipes:DefaultServings";
@@ -23,7 +29,7 @@ public class RecipeManager(IRecipeRepository recipeRepository, IConfiguration co
             return null;
         }
 
-        MarkStaples(recipe);
+        await MarkStaplesAsync([recipe], cancellationToken);
         var target = servings ?? GetDefaultServings();
         return target is null ? recipe : RecipeScaler.ScaleTo(recipe, target.Value);
     }
@@ -31,10 +37,7 @@ public class RecipeManager(IRecipeRepository recipeRepository, IConfiguration co
     public async Task<RecipeSearchResultDto> SearchAsync(SearchRecipesDto search, int? servings, CancellationToken cancellationToken = default)
     {
         var result = await recipeRepository.SearchAsync(search, cancellationToken);
-        foreach (var recipe in result.Items)
-        {
-            MarkStaples(recipe);
-        }
+        await MarkStaplesAsync(result.Items, cancellationToken);
 
         var target = servings ?? GetDefaultServings();
         if (target is not null)
@@ -45,12 +48,22 @@ public class RecipeManager(IRecipeRepository recipeRepository, IConfiguration co
         return result;
     }
 
-    // Basisvarer (StapleClassifier) afgøres ud fra navnet uden note, før omregningen, som bevarer flaget.
-    private static void MarkStaples(RecipeDto recipe)
+    // Basisvarer afgøres før omregningen, som bevarer flaget. Rettelserne for alle ingredienser på siden hentes i én
+    // forespørgsel og vinder over reglerne, som ser på navnet uden note.
+    private async Task MarkStaplesAsync(IReadOnlyCollection<RecipeDto> recipes, CancellationToken cancellationToken)
     {
-        foreach (var ingredient in recipe.Ingredients)
+        var ingredientIds = recipes
+            .SelectMany(x => x.Ingredients)
+            .Select(x => x.IngredientId)
+            .OfType<int>()
+            .Distinct()
+            .ToList();
+        var corrections = (await classificationRepository.GetByIdsAsync(ingredientIds, cancellationToken))
+            .ToDictionary(x => x.Id, x => x.IsStaple);
+
+        foreach (var ingredient in recipes.SelectMany(x => x.Ingredients))
         {
-            ingredient.IsStaple = StapleClassifier.IsStaple(ingredient.IngredientName);
+            ingredient.IsStaple = StapleClassifier.IsStaple(ingredient.IngredientId, ingredient.IngredientName, corrections);
         }
     }
 

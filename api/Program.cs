@@ -9,6 +9,8 @@ using api.Infrastructure.Logging;
 using api.Infrastructure.Mcp;
 using api.Infrastructure.OpenApi;
 using api.Infrastructure.Routing;
+using api.Managers.Ingredients;
+using api.Managers.Ingredients.Interfaces;
 using api.Managers.Recipes;
 using api.Managers.Recipes.Interfaces;
 using api.Managers.RecipeSync;
@@ -17,6 +19,8 @@ using api.Repositories.ApiKeys;
 using api.Repositories.ApiKeys.Interfaces;
 using api.Repositories.Categories;
 using api.Repositories.Categories.Interfaces;
+using api.Repositories.IngredientClassifications;
+using api.Repositories.IngredientClassifications.Interfaces;
 using api.Repositories.Logs;
 using api.Repositories.Logs.Interfaces;
 using api.Repositories.Recipes;
@@ -133,10 +137,12 @@ builder.Services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IRecipeRepository, RecipeRepository>();
 builder.Services.AddScoped<IRecipeSyncRunRepository, RecipeSyncRunRepository>();
+builder.Services.AddScoped<IIngredientClassificationRepository, IngredientClassificationRepository>();
 
 // Managers
 builder.Services.AddScoped<IRecipeSyncManager, RecipeSyncManager>();
 builder.Services.AddScoped<IRecipeManager, RecipeManager>();
+builder.Services.AddScoped<IIngredientManager, IngredientManager>();
 
 // Eksterne services
 builder.Services.AddHttpClient("Mambeno")

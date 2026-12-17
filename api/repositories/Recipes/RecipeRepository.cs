@@ -39,6 +39,12 @@ public class RecipeRepository(ApiDbContext dbContext) : IRecipeRepository
     public async Task<RecipeDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         (await LoadAsync([id], cancellationToken)).FirstOrDefault();
 
+    public Task<List<IngredientUsageDto>> GetIngredientsAsync(CancellationToken cancellationToken = default) =>
+        LoadIngredientsAsync(null, cancellationToken);
+
+    public async Task<IngredientUsageDto?> GetIngredientAsync(int ingredientId, CancellationToken cancellationToken = default) =>
+        (await LoadIngredientsAsync(ingredientId, cancellationToken)).FirstOrDefault();
+
     public Task<List<RecipeSyncStateDto>> GetSyncStatesAsync(CancellationToken cancellationToken = default) =>
         dbContext.Recipes.AsNoTracking()
             .Select(RecipeMapper.ToSyncStateExpression)
@@ -229,6 +235,35 @@ public class RecipeRepository(ApiDbContext dbContext) : IRecipeRepository
         return recipes
             .OrderBy(r => position[r.Id])
             .Select(r => r.ToDto(categoryRecipeCounts, localIdsByMambenoId))
+            .ToList();
+    }
+
+    // Ingredienserne er ikke en tabel for sig, men linjer i RecipeIngredients med Mambenos ingrediens-id.
+    // To forespørgsler: antal opskrifter pr. id og antal linjer pr. stavemåde, så navnet er det mest brugte.
+    private async Task<List<IngredientUsageDto>> LoadIngredientsAsync(int? ingredientId, CancellationToken cancellationToken)
+    {
+        var lines = dbContext.RecipeIngredients.AsNoTracking()
+            .Where(x => x.MambenoIngredientId != null && (ingredientId == null || x.MambenoIngredientId == ingredientId));
+
+        var recipeCounts = await lines
+            .GroupBy(x => x.MambenoIngredientId!.Value)
+            .Select(g => new { Id = g.Key, Count = g.Select(x => x.RecipeId).Distinct().Count() })
+            .ToDictionaryAsync(x => x.Id, x => x.Count, cancellationToken);
+
+        var names = await lines
+            .GroupBy(x => new { Id = x.MambenoIngredientId!.Value, x.Name })
+            .Select(g => new { g.Key.Id, g.Key.Name, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return names
+            .GroupBy(x => x.Id)
+            .Select(g => new IngredientUsageDto
+            {
+                Id = g.Key,
+                Name = g.OrderByDescending(x => x.Count).ThenBy(x => x.Name, StringComparer.Ordinal).First().Name,
+                RecipeCount = recipeCounts.GetValueOrDefault(g.Key)
+            })
+            .OrderBy(x => x.Id)
             .ToList();
     }
 

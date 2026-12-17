@@ -20,6 +20,6 @@ public class RecipeIngredientDto
     /// <summary>Navnet uden Mambenos note, fx "grillost". Bruges til at afgøre, om ingrediensen er en basisvare.</summary>
     public string IngredientName { get; set; } = string.Empty;
 
-    /// <summary>True, hvis ingrediensen er en basisvare. Sættes af RecipeManager (StapleClassifier), ikke af repositoriet.</summary>
+    /// <summary>True, hvis ingrediensen er en basisvare. Sættes af RecipeManager (manuel rettelse eller StapleClassifier), ikke af repositoriet.</summary>
     public bool IsStaple { get; set; }
 }

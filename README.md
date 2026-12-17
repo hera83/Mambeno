@@ -22,7 +22,7 @@ Kopien er tekst og links til Mambenos billeder (selve billederne kopieres ikke) 
 - **Omregning til antal personer**: hent en opskrift til fx 5 personer med `?servings=5`, så ingrediensmængderne regnes om og afrundes til mængder, man kan måle. Æg, boller, fed hvidløg og skiver bliver hele. Uden parameteren får du opskriften, som den står på Mambeno (oftest 4 portioner, "2 voksne og 2 børn"), eller til det standardantal, du har sat i `Recipes__DefaultServings`.
 - **Billeder**: opskrifter og kategorier har feltet `imageUrl` med linket til billedet på mambeno.dk, så dine apps kan vise det. Selve billedet hentes direkte fra Mambeno og kopieres aldrig. Har Mambeno intet billede, peger `imageUrl` på et standardbillede med teksten "Billede ikke fundet".
 - **Læsevenlige ingredienser**: hver ingrediens har feltet `text` med hele linjen skrevet som i en dansk opskrift, fx "2½ dl mælk", "1,2 kg hakket oksekød" eller "3 dåser hakkede tomater". Mængde, enhed og navn findes også hver for sig.
-- **Basisvarer og indkøbsvarer**: hver ingrediens har feltet `isStaple`. Det er `true` for basisvarer, der normalt allerede findes i et køkken (salt, peber, tørrede krydderier, olie, mel, sukker, bouillon, hvidløg, smør, bagepapir …), og `false` for varer, der skal købes til opskriften (mælk, kød, æg, grønt …). Så kan en indkøbsliste deles i det, der skal købes, og det, man bør tjekke, at man har. Feltet `ingredientId` er Mambenos id for ingrediensen og er det samme i alle opskrifter.
+- **Basisvarer og indkøbsvarer**: hver ingrediens har feltet `isStaple`. Det er `true` for basisvarer, der normalt allerede findes i et køkken (salt, peber, tørrede krydderier, olie, mel, sukker, bouillon, hvidløg, smør, bagepapir …), og `false` for varer, der skal købes til opskriften (mælk, kød, æg, grønt …). Så kan en indkøbsliste deles i det, der skal købes, og det, man bør tjekke, at man har. Feltet `ingredientId` er Mambenos id for ingrediensen og er det samme i alle opskrifter. Reglerne rammer ikke altid din husholdning, så med master-nøglen kan du rette en ingrediens til basisvare eller indkøbsvare, og rettelsen gælder straks i alle opskrifter.
 - **API-nøgler** (`x-api-key`) på alle endpoints. Med en master-nøgle opretter du almindelige nøgler til dine klienter.
 - **Swagger UI** til at afprøve API'et direkte i browseren.
 - **MCP-server** på `/mcp` med de samme funktioner og den samme adgang som API'et, så en AI-assistent kan finde opskrifter, lave indkøbslister og, med master-nøglen, administrere nøgler.
@@ -36,6 +36,9 @@ Kopien er tekst og links til Mambenos billeder (selve billederne kopieres ikke) 
 | `GET` | `/api/v1/recipes/{id}` | API-nøgle | Én opskrift med ingredienser og fremgangsmåde. `servings` regner den om til et antal personer. |
 | `GET` | `/api/v1/categories` | API-nøgle | Alle kategorier med antal opskrifter |
 | `GET` | `/api/v1/categories/{id}` | API-nøgle | Én kategori |
+| `GET` | `/api/Ingredients/Search` | API-nøgle | Alle ingredienser i opskrifterne, de mest brugte først, og om de er basisvarer (`isStaple`) efter reglerne eller en rettelse (`isManual`) |
+| `GET` | `/api/Ingredients/GetById/{id}` | API-nøgle | Én ingrediens (id'et er `ingredientId` fra en opskrift) |
+| `PUT` | `/api/Ingredients/Update/{id}` | Master-nøgle | Ret en ingrediens til basisvare (`{ "isStaple": true }`) eller indkøbsvare (`false`). `null` går tilbage til reglerne. |
 | `GET` | `/api/Images/GetDefault` | Åben | Standardbilledet ("Billede ikke fundet"), som `imageUrl` peger på, når Mambeno intet billede har |
 | `GET` | `/api/Health/Get` | Åben | Status og tidspunkt for seneste synkronisering |
 | | `/api/Keys/...` | Master-nøgle | Opret, ret, forny og slet API-nøgler (`GetAll`, `GetById/{id}`, `Create`, `Update/{id}`, `Delete/{id}`, `Rollover/{id}`) |
@@ -46,7 +49,7 @@ Alle parametre og svar er dokumenteret i Swagger UI på `/api/swagger`. `GET /` 
 
 ## MCP til AI-assistenter
 
-MCP-serveren på `/mcp` giver AI-assistenter adgang til de samme funktioner som API'et: søg og hent opskrifter og kategorier, tjek status og, med master-nøglen, administrér API-nøgler og søg i loggen. Den bruger de samme API-nøgler i headeren `x-api-key`, og en nøgle har samme adgang begge steder. Giv assistenten en almindelig nøgle, ikke master-nøglen, medmindre den skal administrere nøgler.
+MCP-serveren på `/mcp` giver AI-assistenter adgang til de samme funktioner som API'et: søg og hent opskrifter, kategorier og ingredienser, tjek status og, med master-nøglen, ret basisvarer, administrér API-nøgler og søg i loggen. Den bruger de samme API-nøgler i headeren `x-api-key`, og en nøgle har samme adgang begge steder. Giv assistenten en almindelig nøgle, ikke master-nøglen, medmindre den skal administrere nøgler.
 
 Tilføj serveren i Claude Code:
 
@@ -60,7 +63,7 @@ Eller i en `.mcp.json` hos klienten (nøglen er en hemmelighed, så filen må ik
 { "mcpServers": { "mambeno": { "type": "http", "url": "http://<server>:5000/mcp", "headers": { "x-api-key": "<din-nøgle>" } } } }
 ```
 
-Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, eventuelt til et bestemt antal personer, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter til et antal personer, delt i det, der skal købes, og basisvarerne, man bør tjekke, at man har. Omregningen sker på serveren, så assistenten får de samme mængder og de samme læsevenlige ingredienslinjer som API'et. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
+Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, eventuelt til et bestemt antal personer, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter til et antal personer, delt i det, der skal købes, og basisvarerne, man bør tjekke, at man har. Med master-nøglen gennemgår `ingredients_review_staples` de mest brugte ingredienser sammen med dig og retter dem, du bekræfter. Omregningen sker på serveren, så assistenten får de samme mængder og de samme læsevenlige ingredienslinjer som API'et. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
 
 ## Installation med Docker
 
@@ -159,7 +162,7 @@ Hele listen står i [.env.example](.env.example). Sæt helst ikke pausen mellem 
 
 ### Data og backup
 
-Databaserne ligger i Docker-volumet `app_dbs` og overlever genstart og genopbygning af containeren. `app.db` indeholder opskrifter og API-nøgler, og `log.db` indeholder loggen.
+Databaserne ligger i Docker-volumet `app_dbs` og overlever genstart og genopbygning af containeren. `app.db` indeholder opskrifter, dine rettelser af basisvarer og API-nøgler, og `log.db` indeholder loggen.
 
 Lav en backup ved at stoppe containeren kort og kopiere mappen ud:
 

@@ -130,6 +130,25 @@ namespace api.data.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("api.Data.Models.IngredientClassification", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsStaple")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("IngredientClassifications");
+                });
+
             modelBuilder.Entity("api.Data.Models.Recipe", b =>
                 {
                     b.Property<int>("Id")

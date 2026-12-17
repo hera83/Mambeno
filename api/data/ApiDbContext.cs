@@ -7,6 +7,7 @@ public class ApiDbContext(DbContextOptions<ApiDbContext> options) : DbContext(op
 {
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<IngredientClassification> IngredientClassifications => Set<IngredientClassification>();
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<RecipeIngredient> RecipeIngredients => Set<RecipeIngredient>();
     public DbSet<RecipeStep> RecipeSteps => Set<RecipeStep>();
