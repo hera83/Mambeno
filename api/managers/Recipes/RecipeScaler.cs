@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using api.Repositories.Recipes.Dtos;
 
 namespace api.Managers.Recipes;
@@ -7,7 +8,7 @@ namespace api.Managers.Recipes;
 /// Regner en opskrifts ingrediensmængder om til et andet antal portioner og afrunder dem til mængder, man kan
 /// måle i et køkken. Ren og uden afhængigheder: RecipeManager bruger den for både API'et og MCP-delen.
 /// </summary>
-public static class RecipeScaler
+public static partial class RecipeScaler
 {
     /// <summary>Mindste antal portioner, en opskrift kan regnes om til.</summary>
     public const int MinServings = 1;
@@ -21,11 +22,18 @@ public static class RecipeScaler
     // Enheder, der afrundes til nærmeste 0,05 eller 0,1.
     private static readonly HashSet<string> LargeMetricUnits = new(StringComparer.OrdinalIgnoreCase) { "kg", "kilo", "l", "liter" };
 
+    // Enheder for ting, der tælles (efter IngredientText.NormalizeUnit). Mambeno skriver også "æg" som enhed.
+    private static readonly HashSet<string> CountUnits = new(StringComparer.OrdinalIgnoreCase) { "stk", "", "æg" };
+
+    // Enheder, hvor en halv ikke giver mening, uanset ingrediensen (et fed hvidløg, en skive rugbrød, ost eller skinke).
+    private static readonly HashSet<string> WholeUnits = new(StringComparer.OrdinalIgnoreCase) { "fed", "skive", "skiver" };
+
     /// <summary>
     /// Opskriften til <paramref name="servings"/> portioner. Har opskriften intet antal portioner, eller er antallet
     /// allerede det ønskede, returneres den samme opskrift uændret. Ellers returneres en ny opskrift, hvor Servings er
-    /// det ønskede antal, og hver ingrediens med en mængde er regnet om og afrundet. Ingredienser uden mængde, trin,
-    /// tider og OriginalServings er uændrede.
+    /// det ønskede antal, og hver ingrediens med en mængde er regnet om og afrundet (se <see cref="RoundScaled"/>).
+    /// Et interval som "1-2" regnes om i begge ender. Ingredienser uden mængde, trin, tider og OriginalServings er
+    /// uændrede.
     /// </summary>
     public static RecipeDto ScaleTo(RecipeDto recipe, int servings)
     {
@@ -77,6 +85,34 @@ public static class RecipeScaler
         return rounded > 0 ? rounded : step;
     }
 
+    /// <summary>
+    /// Afrunder en omregnet mængde af en bestemt ingrediens. Ting, der kun findes i hele stk (se <see cref="IsWholeItem"/>),
+    /// rundes til nærmeste hele med halve opad og mindst 1, så 3 æg til 6 personer bliver 5 og ikke 4,5. Alt andet
+    /// afrundes med <see cref="RoundForKitchen"/>.
+    /// </summary>
+    public static double RoundScaled(double quantity, string unit, string name)
+    {
+        if (quantity <= 0)
+        {
+            return quantity;
+        }
+
+        return IsWholeItem(unit, name)
+            ? Math.Max(1, Math.Round(Math.Round(quantity, 9), MidpointRounding.AwayFromZero))
+            : RoundForKitchen(quantity, unit);
+    }
+
+    /// <summary>
+    /// Om ingrediensen kun findes i hele stk: alt i fed og skiver, og når enheden er stk (eller ingen) æg, æggeblommer,
+    /// æggehvider, boller, pitabrød, naanbrød, pølsebrød, tortillas, tarteletter, pølser, frikadeller og miniflutes.
+    /// Et løg, en citron eller en flute kan godt være ½.
+    /// </summary>
+    public static bool IsWholeItem(string unit, string name)
+    {
+        var normalized = IngredientText.NormalizeUnit(unit);
+        return WholeUnits.Contains(normalized) || (CountUnits.Contains(normalized) && WholeItemName().IsMatch(name));
+    }
+
     /// <summary>Mængden som tekst med punktum som decimaltegn og højst to decimaler, fx "2.5" og "0.25", som Mambeno oftest skriver den.</summary>
     public static string FormatAmount(double quantity) => quantity.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -87,10 +123,20 @@ public static class RecipeScaler
             return ingredient;
         }
 
-        var quantity = RoundForKitchen(ingredient.Quantity.Value * factor, ingredient.Unit);
+        double Round(double value) => RoundScaled(value * factor, ingredient.Unit, ingredient.Name);
+
+        var quantity = Round(ingredient.Quantity.Value);
+        var amount = FormatAmount(quantity);
+        if (IngredientText.TryParseRange(ingredient.Amount, out var from, out var to))
+        {
+            // Mambeno har kun intervallets ene ende i Quantity. Begge ender regnes om, så intervallet bevares.
+            var (scaledFrom, scaledTo) = (Round(from), Round(to));
+            amount = scaledFrom == scaledTo ? FormatAmount(scaledFrom) : $"{FormatAmount(scaledFrom)}-{FormatAmount(scaledTo)}";
+        }
+
         return new RecipeIngredientDto
         {
-            Amount = FormatAmount(quantity),
+            Amount = amount,
             Quantity = quantity,
             Unit = ingredient.Unit,
             Name = ingredient.Name,
@@ -114,5 +160,11 @@ public static class RecipeScaler
         return quantity < 1 ? 0.25 : quantity < 10 ? 0.5 : 1;
     }
 
-    private static string NormalizeUnit(string unit) => unit.Trim().TrimEnd('.');
+    private static string NormalizeUnit(string unit) => IngredientText.NormalizeUnit(unit);
+
+    // Navne på ting, der kun findes i hele stk. Æg skal stå som eget ord, så "æggesalat", "pålæg" og "påskeæg" ikke
+    // rammes. De andre må være sidst i et sammensat ord ("burgerbolle", "grillpølser", "fuldkornstortillas").
+    [GeneratedRegex(@"(?<!\p{L})(æg|æggeblommer?|æggehvider?)(?!\p{L})|(boller?|pitabrød|naanbrød|pølsebrød|tortillas?|tortillapandekager?|tarteletter?|pølser?|frikadeller?|miniflutes?)(?!\p{L})",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex WholeItemName();
 }

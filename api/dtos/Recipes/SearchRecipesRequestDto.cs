@@ -49,7 +49,7 @@ public class SearchRecipesRequestDto
     [FromQuery(Name = "pageSize")]
     public int PageSize { get; set; } = 50;
 
-    [Description("Extra parameter (not in Mors Opskrifter): scale the ingredient amounts of every recipe on the page to this number of servings (1-100). One serving is one person; most Mambeno recipes are for 4 servings = 2 adults and 2 children. Leave out to get the recipes as at Mambeno. Recipes without servings (0) are returned unchanged.")]
+    [Description("Extra parameter (not in Mors Opskrifter): scale the ingredient amounts of every recipe on the page to this number of servings (1-100). One serving is one person; most Mambeno recipes are for 4 servings = 2 adults and 2 children. Leave out to get the server's default: each recipe's own servings, unless the server is set up with a default number (Recipes:DefaultServings). Recipes without servings (0) are returned unchanged.")]
     [FromQuery(Name = "servings")]
     [Range(RecipeScaler.MinServings, RecipeScaler.MaxServings, ErrorMessage = "servings must be between {1} and {2}.")]
     public int? Servings { get; set; }

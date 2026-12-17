@@ -33,14 +33,15 @@ public class RecipesTools(IRecipeManager recipeManager)
     [Description("""
         Returns one recipe with ingredients, steps, categories and a link to the original recipe on mambeno.dk.
         Find the id with recipes_search, or from linkedRecipeId on an ingredient that is itself a recipe.
-        To get the recipe for another number of people, pass request with servings, e.g. { "id": 28, "request": { "servings": 5 } }. The server scales and rounds the ingredient amounts; servings in the answer is the number they are for, and originalServings is the recipe's own.
+        Each ingredient has text, the whole line ready to show in Danish (e.g. "2½ dl mælk"); present the ingredients with it, under their group.
+        To get the recipe for another number of people, pass request with servings, e.g. { "id": 28, "request": { "servings": 5 } }. The server scales and rounds the ingredient amounts (eggs, buns, garlic cloves and slices to whole pieces); servings in the answer is the number they are for, and originalServings is the recipe's own.
         Access: All keys (the master key and issued keys).
         Errors: 400 if servings is outside 1-100. 404 if the id doesn't exist.
         API: GET /api/v1/recipes/{id}
         """)]
     public async Task<GetByIdRecipesResponseDto> GetById(
         [Description("The recipe's id (integer) from recipes_search.")] int id,
-        [Description("Optional. Scale the recipe with servings (1-100), e.g. { \"servings\": 5 }. Leave out to get the recipe as at Mambeno.")] GetByIdRecipesRequestDto? request = null,
+        [Description("Optional. Scale the recipe with servings (1-100), e.g. { \"servings\": 5 }. Leave out to get the server's default (usually the recipe's own servings).")] GetByIdRecipesRequestDto? request = null,
         CancellationToken cancellationToken = default)
     {
         if (request is not null)

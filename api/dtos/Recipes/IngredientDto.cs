@@ -22,4 +22,7 @@ public class IngredientDto
 
     [Description("Extra field: id of another recipe in this API if the ingredient is itself a recipe (e.g. burger buns), otherwise null.")]
     public int? LinkedRecipeId { get; set; }
+
+    [Description("Extra field: the whole line ready to show, in Danish, e.g. \"2½ dl mælk\", \"1,2 kg hakket oksekød\", \"3 dåser hakkede tomater\" or \"salt\". Fractions are written ¼ ½ ¾ and decimals with a comma, 1000 g or more as kg when it's a round number (\"1,2 kg\", but \"1050 g\"), 10 dl or more as l, and units in plural from 2. Follows the scaled amount when the recipe is scaled. Use it to present the ingredient; use amount, quantity and unit to calculate.")]
+    public string Text { get; set; } = string.Empty;
 }

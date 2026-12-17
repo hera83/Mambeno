@@ -1,4 +1,5 @@
 using api.Dtos.Categories;
+using api.Managers.Recipes;
 using api.Repositories.Recipes.Dtos;
 
 namespace api.Dtos.Recipes;
@@ -76,7 +77,8 @@ public static class RecipesMapper
         Unit = ingredient.Unit,
         Name = ingredient.Name,
         Group = ingredient.GroupName,
-        LinkedRecipeId = ingredient.LinkedRecipeId
+        LinkedRecipeId = ingredient.LinkedRecipeId,
+        Text = IngredientText.Format(ingredient)
     };
 
     private static RecipeCategoryDto ToRecipeCategoryDto(RecipeCategoryRefDto category) => new()

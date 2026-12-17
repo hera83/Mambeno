@@ -19,7 +19,8 @@ Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene h
 - **Natlig synkronisering** af alle opskrifter, ingredienser, fremgangsmåder og kategorier via Mambenos offentlige WordPress-API. Kun nye og ændrede opskrifter hentes, og forespørgslerne sendes én ad gangen med pause imellem, så Mambenos server ikke belastes.
 - **Sikker sletning**: en opskrift slettes kun lokalt, når Mambeno selv bekræfter at den er væk. Ved fejl eller ufuldstændige svar slettes intet.
 - **Søgning og filtrering** på tekst, kategori, ingredienser, samlet tid og ændringsdato, med sortering og sideinddeling.
-- **Omregning til antal personer**: hent en opskrift til fx 5 personer med `?servings=5`, så ingrediensmængderne regnes om og afrundes til mængder, man kan måle. Uden parameteren får du opskriften, som den står på Mambeno (oftest 4 portioner, "2 voksne og 2 børn").
+- **Omregning til antal personer**: hent en opskrift til fx 5 personer med `?servings=5`, så ingrediensmængderne regnes om og afrundes til mængder, man kan måle. Æg, boller, fed hvidløg og skiver bliver hele. Uden parameteren får du opskriften, som den står på Mambeno (oftest 4 portioner, "2 voksne og 2 børn"), eller til det standardantal, du har sat i `Recipes__DefaultServings`.
+- **Læsevenlige ingredienser**: hver ingrediens har feltet `text` med hele linjen skrevet som i en dansk opskrift, fx "2½ dl mælk", "1,2 kg hakket oksekød" eller "3 dåser hakkede tomater". Mængde, enhed og navn findes også hver for sig.
 - **API-nøgler** (`x-api-key`) på alle endpoints. Med en master-nøgle opretter du almindelige nøgler til dine klienter.
 - **Swagger UI** til at afprøve API'et direkte i browseren.
 - **MCP-server** på `/mcp` med de samme funktioner og den samme adgang som API'et, så en AI-assistent kan finde opskrifter, lave indkøbslister og, med master-nøglen, administrere nøgler.
@@ -56,7 +57,7 @@ Eller i en `.mcp.json` hos klienten (nøglen er en hemmelighed, så filen må ik
 { "mcpServers": { "mambeno": { "type": "http", "url": "http://<server>:5000/mcp", "headers": { "x-api-key": "<din-nøgle>" } } } }
 ```
 
-Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, eventuelt til et bestemt antal personer, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter til et antal personer. Omregningen sker på serveren, så assistenten får de samme mængder som API'et. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
+Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, eventuelt til et bestemt antal personer, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter til et antal personer. Omregningen sker på serveren, så assistenten får de samme mængder og de samme læsevenlige ingredienslinjer som API'et. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
 
 ## Installation med Docker
 
@@ -146,6 +147,7 @@ Indstillinger sættes i `.env` og overskriver `appsettings.json`. Navnene bruger
 | `Mambeno__DelayBetweenRequestsMilliseconds` | `1500` | Pause mellem forespørgsler til Mambeno |
 | `Mambeno__RequestTimeoutSeconds` | `60` | Timeout pr. forespørgsel |
 | `Mambeno__MaxRetries` | `3` | Antal genforsøg ved midlertidige fejl |
+| `Recipes__DefaultServings` | `0` | Antal personer, opskrifterne regnes om til, når klienten ikke angiver `servings`, fx `6`. `0` betyder opskriftens eget antal (oftest 4). |
 
 Hele listen står i [.env.example](.env.example). Sæt helst ikke pausen mellem forespørgslerne ned. Den er der af hensyn til Mambenos server.
 

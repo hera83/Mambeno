@@ -13,7 +13,7 @@ public class RecipesPrompts
         """)]
     public static string Find(
         [Description("What the user wants, e.g. \"something with chicken under 30 minutes\" or \"lasagne\".")] string wish,
-        [Description("Optional. The number of people (servings, 1-100) to show the recipe for, e.g. 5. Leave out to use the recipe's own servings.")] int? servings = null)
+        [Description("Optional. The number of people (servings, 1-100) to show the recipe for, e.g. 5. Leave out to use the server's default (usually the recipe's own servings).")] int? servings = null)
     {
         var getStep = servings is null
             ? "Call `recipes_get_by_id` with the chosen id"
@@ -26,7 +26,8 @@ public class RecipesPrompts
             2. Call `recipes_search` with `search` (and `maxTotalMinutes`, `ingredient` or `categoryId` from `categories_get_all` if the wish has them) and `pageSize` 10.
             3. If there are no results, try fewer or broader words. If there are still none, tell the user.
             4. Show the titles with total time and servings, and ask the user to choose one.
-            5. {getStep}. Present the ingredients and steps in the user's language, mention the number of servings (and `servingsDescription`, e.g. "2 voksne og 2 børn", for the original), and include `sourceUrl`.
+            5. {getStep}.
+            6. Present the recipe: the title, the number of servings (`servings`; if it differs from `originalServings`, also that the recipe was scaled from `originalServings` = `servingsDescription`, e.g. "2 voksne og 2 børn") and the total time. Then the ingredients as a list of their `text` lines in the given order, under a heading for each `group` when they have one, and the steps as a numbered list. Translate to the user's language if it isn't Danish. End with `sourceUrl`.
             """;
     }
 
@@ -42,7 +43,7 @@ public class RecipesPrompts
 
         1. For each recipe given as a title, call `recipes_search` with `search` to find its id. Ask the user if there are several matches.
         2. Call `recipes_get_by_id` for each recipe with `request` { "servings": {{servings}} }. The server scales and rounds the amounts. If `servings` in an answer isn't {{servings}}, that recipe has no servings and couldn't be scaled; say so.
-        3. Merge lines with the same `name` and `unit` across the recipes by adding their `quantity`. Lines without `quantity` stay as they are.
-        4. Group the list (e.g. vegetables, meat and fish, dairy, dry goods, spices), and show it in the user's language with the recipe titles at the top.
+        3. Merge lines with the same `name` and `unit` across the recipes by adding their `quantity`. A line that isn't merged is shown as its `text`. Write a merged line in the same style as `text`: fractions ¼ ½ ¾, decimals with a comma, 1000 g or more as kg, 10 dl or more as l, and the unit in plural from 2 (e.g. "2 dåser"). Lines without `quantity` (e.g. "salt") are listed once.
+        4. Group the list (e.g. vegetables, meat and fish, dairy, dry goods, spices), and show it in the user's language with the recipe titles and the number of servings at the top.
         """;
 }
