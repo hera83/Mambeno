@@ -8,12 +8,13 @@
 ## Metoder
 | Metode | Beskrivelse |
 |---|---|
-| `GetAllAsync()` | Alle kategorier sorteret efter navn (uden forskel på store og små bogstaver) med antal opskrifter. |
+| `GetAllAsync()` | Alle kategorier sorteret efter navn (uden forskel på store og små bogstaver) med antal opskrifter og billedlink. |
 | `GetByIdAsync(int id)` | Én kategori, eller `null`. |
 | `GetSyncStatesAsync()` | Id, Mambeno-id og navn for alle kategorier. Bruges af opskrifts-sync'en. |
-| `SyncFromSourceAsync(IReadOnlyList<SourceCategoryDto> categories)` | Opretter nye og opdaterer navn, slug og forælder ud fra Mambeno. Sletter ikke. Returnerer antal oprettede og ændrede. |
+| `SyncFromSourceAsync(IReadOnlyList<SourceCategoryDto> categories)` | Opretter nye og opdaterer navn, slug, billedlink og forælder ud fra Mambeno. Sletter ikke. Returnerer antal oprettede og ændrede. |
 | `DeleteAsync(int id)` | Sletter kategorien. Underkategorier bliver topkategorier, og opskrifternes tilknytninger slettes. `true`, hvis rækken fandtes. |
 
 ## Faldgruber
 - `Icon` sættes aldrig af sync'en, så det kan vedligeholdes manuelt. API'et viser `cookie`, når det er tomt.
+- `ImageUrl` er kun et link til billedet på mambeno.dk (selve billedet kopieres aldrig) og er `null`, når Mambeno ikke har et billede. API'et viser så linket til standardbilledet.
 - Id'erne er heltal og en del af API'et (som i Mors Opskrifter). `MambenoId` er Mambenos id og bruges kun til at matche ved sync.

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace api.Services.Mambeno.Dtos.Recipes;
 
-/// <summary>Ét trin i fremgangsmåden. Mambenos "image"-felt ignoreres bevidst (ingen billeder).</summary>
+/// <summary>Ét trin i fremgangsmåden. Mambenos "image"-felt (billeder til trinene) ignoreres bevidst.</summary>
 public sealed class RecipeInstructionDto
 {
     [JsonConverter(typeof(FlexibleStringJsonConverter))]

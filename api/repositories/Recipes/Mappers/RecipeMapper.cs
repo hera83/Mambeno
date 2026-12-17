@@ -14,6 +14,7 @@ public static partial class RecipeMapper
         Title = x.Title,
         SourceModifiedAt = x.SourceModifiedAt,
         LastFetchedAt = x.LastFetchedAt,
+        HasImage = x.ImageUrl != null,
         CategoryMambenoIds = x.Categories.Select(c => c.MambenoId).ToList()
     };
 
@@ -47,6 +48,7 @@ public static partial class RecipeMapper
             Description = entity.Description,
             SourceModifiedAt = DateTime.SpecifyKind(entity.SourceModifiedAt, DateTimeKind.Utc),
             SourceUrl = entity.SourceUrl,
+            ImageUrl = entity.ImageUrl,
             Ingredients = entity.Ingredients.Select(i => i.ToDto(localIdsByMambenoId)).ToList(),
             Steps = ToSteps(entity.Steps),
             Categories = entity.Categories
@@ -70,6 +72,7 @@ public static partial class RecipeMapper
         entity.Slug = dto.Slug;
         entity.SourceUrl = dto.SourceUrl;
         entity.Description = dto.Description;
+        entity.ImageUrl = dto.ImageUrl;
         entity.KitchenTimeMinutes = dto.KitchenTimeMinutes;
         entity.WaitingTimeMinutes = dto.WaitingTimeMinutes;
         entity.Servings = dto.Servings;

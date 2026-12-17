@@ -13,6 +13,9 @@ public class Category
     public string Name { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
 
+    /// <summary>Link til kategoriens billede på mambeno.dk, eller null, hvis Mambeno ikke har et. Selve billedet kopieres aldrig.</summary>
+    public string? ImageUrl { get; set; }
+
     /// <summary>Ikon-navn (fx "cookie"). Sættes aldrig af sync'en, så det kan vedligeholdes manuelt.</summary>
     public string? Icon { get; set; }
 

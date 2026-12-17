@@ -1,7 +1,7 @@
 namespace api.Data.Models;
 
 /// <summary>
-/// En offline kopi af en opskrift fra Mambeno. Billeder gemmes bevidst ikke.
+/// En offline kopi af en opskrift fra Mambeno. Af billedet gemmes kun linket, aldrig selve billedet.
 /// </summary>
 public class Recipe
 {
@@ -14,6 +14,9 @@ public class Recipe
     public string Slug { get; set; } = string.Empty;
     public string SourceUrl { get; set; } = string.Empty;
     public string? Description { get; set; }
+
+    /// <summary>Link til opskriftens billede på mambeno.dk, eller null, hvis Mambeno ikke har et. Selve billedet kopieres aldrig.</summary>
+    public string? ImageUrl { get; set; }
 
     /// <summary>"Køkkentid" på Mambeno (WPURP-feltet recipe_prep_time).</summary>
     public int? KitchenTimeMinutes { get; set; }

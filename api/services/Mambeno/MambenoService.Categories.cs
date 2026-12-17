@@ -13,7 +13,7 @@ public partial class MambenoService
         var totalPages = 1;
         for (var page = 1; page <= totalPages; page++)
         {
-            var endpoint = $"wp-json/wp/v2/categories?per_page={settings.PageSize}&page={page}&orderby=id&order=asc&_fields=id,name,slug,parent,count";
+            var endpoint = $"wp-json/wp/v2/categories?per_page={settings.PageSize}&page={page}&orderby=id&order=asc&_fields=id,name,slug,parent,count,yoast_head_json.og_image";
             using var response = await SendAsync(client, settings, endpoint, cancellationToken);
             await EnsureSuccessAsync(response, cancellationToken);
 

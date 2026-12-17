@@ -26,4 +26,10 @@ public interface IMambenoService
 
     /// <summary>Fallback: læser ingredienser og fremgangsmåde direkte fra opskriftens HTML-side.</summary>
     Task<RecipePageDataDto> GetRecipePageDataAsync(string recipeUrl, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Fallback for billedlinks: linket til billedfilen for de givne medie-id'er (opskrifternes featured_media),
+    /// ét kald pr. PageSize id'er. Medier, der ikke findes, udelades. Selve billederne hentes aldrig.
+    /// </summary>
+    Task<Dictionary<int, string>> GetMediaUrlsAsync(IReadOnlyCollection<int> mediaIds, CancellationToken cancellationToken = default);
 }

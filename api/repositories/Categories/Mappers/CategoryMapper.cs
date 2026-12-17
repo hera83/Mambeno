@@ -11,6 +11,7 @@ public static class CategoryMapper
         Id = x.Id,
         Name = x.Name,
         Icon = x.Icon,
+        ImageUrl = x.ImageUrl,
         RecipeCount = x.Recipes.Count,
         ParentId = x.ParentId
     };
@@ -32,20 +33,22 @@ public static class CategoryMapper
         MambenoId = dto.MambenoId,
         Name = dto.Name,
         Slug = dto.Slug,
+        ImageUrl = dto.ImageUrl,
         CreatedAt = now,
         UpdatedAt = now
     };
 
-    /// <summary>Opdaterer navn og slug. Returnerer true, hvis noget blev ændret. Forælderen sættes af repositoriet.</summary>
+    /// <summary>Opdaterer navn, slug og billedlink. Returnerer true, hvis noget blev ændret. Forælderen sættes af repositoriet.</summary>
     public static bool ApplyTo(this SourceCategoryDto dto, Category entity, DateTime now)
     {
-        if (entity.Name == dto.Name && entity.Slug == dto.Slug)
+        if (entity.Name == dto.Name && entity.Slug == dto.Slug && entity.ImageUrl == dto.ImageUrl)
         {
             return false;
         }
 
         entity.Name = dto.Name;
         entity.Slug = dto.Slug;
+        entity.ImageUrl = dto.ImageUrl;
         entity.UpdatedAt = now;
         return true;
     }

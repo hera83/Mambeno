@@ -8,6 +8,9 @@ public class SourceRecipeDto
     public string Slug { get; set; } = string.Empty;
     public string SourceUrl { get; set; } = string.Empty;
     public string? Description { get; set; }
+
+    /// <summary>Link til opskriftens billede, eller null, hvis Mambeno ikke har et.</summary>
+    public string? ImageUrl { get; set; }
     public int? KitchenTimeMinutes { get; set; }
     public int? WaitingTimeMinutes { get; set; }
     public int? Servings { get; set; }

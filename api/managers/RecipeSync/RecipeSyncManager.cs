@@ -18,7 +18,7 @@ namespace api.Managers.RecipeSync;
 /// Spejler Mambenos kategorier og opskrifter ind i databasen med så få og så små kald som muligt:
 /// <list type="number">
 /// <item>Henter alle kategorier (1 kald) og et let indeks over alle opskrifter (id + ændringsdato + kategorier, ~50 kald).</item>
-/// <item>Henter kun detaljer for nye, ændrede og en lille rullende genopfrisknings-portion (100 pr. kald).</item>
+/// <item>Henter kun detaljer for nye, ændrede, dem uden billedlink og en lille rullende genopfrisknings-portion (100 pr. kald).</item>
 /// <item>Opdaterer kategori-tilknytninger for resten direkte fra indekset (ingen ekstra kald).</item>
 /// <item>Sletter forsvundne opskrifter/kategorier - men kun hvis indekset er komplet, antallet er under
 /// sikkerhedsgrænsen, og Mambeno for hver enkelt bekræfter, at den er væk.</item>
@@ -166,23 +166,30 @@ public class RecipeSyncManager(
             .Select(e => e.Id)
             .ToHashSet();
 
+        // Opskrifter uden billedlink hentes igen ved hver kørsel: de eksisterende får deres link ved første kørsel
+        // efter opdateringen, og et billede, Mambeno tilføjer senere, kommer med. Bagefter er det kun få opskrifter.
+        var indexIds = index.Entries.Select(e => e.Id).ToHashSet();
+        var missingImageIds = states
+            .Where(r => !r.HasImage && indexIds.Contains(r.MambenoId) && !changedIds.Contains(r.MambenoId))
+            .Select(r => r.MambenoId)
+            .ToHashSet();
+
         // Rullende genopfriskning: de længst siden hentede (uændrede) opskrifter hentes igen, så evt.
         // ændringer Mambeno ikke har stemplet med en ny ændringsdato også bliver fanget med tiden.
-        var indexIds = index.Entries.Select(e => e.Id).ToHashSet();
         var refreshIds = settings.RefreshPerRun <= 0
             ? []
             : states
-                .Where(r => indexIds.Contains(r.MambenoId) && !changedIds.Contains(r.MambenoId))
+                .Where(r => indexIds.Contains(r.MambenoId) && !changedIds.Contains(r.MambenoId) && !missingImageIds.Contains(r.MambenoId))
                 .OrderBy(r => r.LastFetchedAt)
                 .ThenBy(r => r.Id)
                 .Take(settings.RefreshPerRun)
                 .Select(r => r.MambenoId)
                 .ToList();
 
-        var toFetch = newIds.Concat(changedIds).Concat(refreshIds).ToList();
+        var toFetch = newIds.Concat(changedIds).Concat(missingImageIds).Concat(refreshIds).ToList();
         logger.LogInformation(
-            "Henter detaljer for {FetchCount} opskrifter: {NewCount} nye, {ChangedCount} ændrede, {RefreshCount} til genopfriskning",
-            toFetch.Count, newIds.Count, changedIds.Count, refreshIds.Count);
+            "Henter detaljer for {FetchCount} opskrifter: {NewCount} nye, {ChangedCount} ændrede, {MissingImageCount} uden billede, {RefreshCount} til genopfriskning",
+            toFetch.Count, newIds.Count, changedIds.Count, missingImageIds.Count, refreshIds.Count);
 
         var fetchedIds = new HashSet<int>();
         var processed = 0;
@@ -193,6 +200,7 @@ public class RecipeSyncManager(
         {
             var fetchedAt = DateTime.UtcNow;
             var sources = new List<SourceRecipeDto>();
+            var featuredImageUrls = await GetFeaturedImageUrlsAsync(batch, cancellationToken);
 
             foreach (var dto in batch)
             {
@@ -236,10 +244,11 @@ public class RecipeSyncManager(
                 }
                 else
                 {
+                    // Uændrede opskrifter, der hentes igen for genopfriskningen eller for et manglende billedlink.
                     result.RecipesRefreshed++;
                 }
 
-                sources.Add(dto.ToSourceRecipeDto(ingredients, instructions, fetchedAt));
+                sources.Add(dto.ToSourceRecipeDto(ingredients, instructions, fetchedAt, featuredImageUrls.GetValueOrDefault(dto.FeaturedMedia)));
                 fetchedIds.Add(dto.Id);
             }
 
@@ -275,6 +284,36 @@ public class RecipeSyncManager(
 
         result.RecipeCategoryLinksUpdated = await recipeRepository.SetCategoriesFromSourceAsync(categoryChanges, cancellationToken);
         return states;
+    }
+
+    /// <summary>
+    /// Fallback for billedlinket: har Yoast ikke lavet billeddata til en opskrift, men har den et udvalgt billede
+    /// (featured_media), så hentes linket til billedfilen. Ét kald pr. batch og kun, når det mangler.
+    /// </summary>
+    private async Task<Dictionary<int, string>> GetFeaturedImageUrlsAsync(
+        IReadOnlyList<MambenoRecipes.RecipeDto> batch,
+        CancellationToken cancellationToken)
+    {
+        var mediaIds = batch
+            .Where(r => r.FeaturedMedia > 0 && RecipeSourceMapper.ToImageUrl(r.YoastHeadJson) is null)
+            .Select(r => r.FeaturedMedia)
+            .Distinct()
+            .ToList();
+        if (mediaIds.Count == 0)
+        {
+            return [];
+        }
+
+        try
+        {
+            return await mambenoService.GetMediaUrlsAsync(mediaIds, cancellationToken);
+        }
+        catch (MambenoException ex)
+        {
+            // Opskrifterne gemmes uden billedlink og hentes igen ved næste kørsel.
+            logger.LogWarning(ex, "Kunne ikke hente billedlinks for {Count} opskrifter uden Yoast-billede", mediaIds.Count);
+            return [];
+        }
     }
 
     private async Task DeleteMissingRecipesAsync(

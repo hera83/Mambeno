@@ -34,6 +34,10 @@ public class RecipeDto
     public DateTime SourceModifiedAt { get; set; }
 
     public string SourceUrl { get; set; } = string.Empty;
+
+    /// <summary>Link til opskriftens billede på mambeno.dk, eller null, hvis Mambeno ikke har et.</summary>
+    public string? ImageUrl { get; set; }
+
     public List<RecipeIngredientDto> Ingredients { get; set; } = [];
 
     /// <summary>Trinene i rækkefølge. En gruppe (fx "Dag 2") står foran det første trin i gruppen.</summary>

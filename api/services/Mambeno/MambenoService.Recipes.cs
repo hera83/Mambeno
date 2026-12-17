@@ -8,9 +8,10 @@ namespace api.Services.Mambeno;
 
 public partial class MambenoService
 {
-    // Kun de felter vi bruger - holder svarene små (ingen HTML-indhold, Yoast-data eller billeder).
+    // Kun de felter vi bruger - holder svarene små (intet HTML-indhold og af Yoast-data kun linket til billedet).
+    // featured_media er fallback for billedlinket, når Yoast ikke har lavet data til siden.
     private const string RecipeFields =
-        "id,slug,link,title,date_gmt,modified_gmt,categories," +
+        "id,slug,link,title,date_gmt,modified_gmt,categories,yoast_head_json.og_image,featured_media," +
         "meta.recipe_description,meta.recipe_prep_time,meta.recipe_cook_time," +
         "meta.recipe_servings,meta.recipe_servings_normalized,meta.recipe_servings_type," +
         "meta.recipe_notes,meta.recipe_ingredients,meta.recipe_instructions";

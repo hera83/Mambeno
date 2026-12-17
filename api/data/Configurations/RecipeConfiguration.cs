@@ -13,6 +13,7 @@ public class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.Property(x => x.Title).HasMaxLength(500);
         builder.Property(x => x.Slug).HasMaxLength(500);
         builder.Property(x => x.SourceUrl).HasMaxLength(1000);
+        builder.Property(x => x.ImageUrl).HasMaxLength(1000);
         builder.Property(x => x.ServingsDescription).HasMaxLength(200);
 
         // Join-tabellen mellem opskrifter og kategorier.

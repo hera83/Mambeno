@@ -8,5 +8,8 @@ public class RecipeSyncStateDto
     public string Title { get; set; } = string.Empty;
     public DateTime SourceModifiedAt { get; set; }
     public DateTime LastFetchedAt { get; set; }
+
+    /// <summary>Har opskriften et billedlink? Opskrifter uden hentes igen ved hver sync.</summary>
+    public bool HasImage { get; set; }
     public List<int> CategoryMambenoIds { get; set; } = [];
 }
