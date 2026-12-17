@@ -17,6 +17,7 @@ All recipe data is in Danish. Search with Danish words and translate for the use
 
 ## Relations
 - Each recipe has a primary category (`categoryId`, the most specific one) and a list of all its categories (`categories`). Category ids come from `categories_get_all`.
+- Each ingredient has `ingredientId`, Mambeno's id for the ingredient, which is the same in every recipe, and `isStaple`, which tells whether it's a pantry staple (normally already in a kitchen) or a grocery to buy. See the guide topic `recipes`.
 - An ingredient can itself be a recipe (e.g. burger buns). Then `linkedRecipeId` is that recipe's id, which you can read with `recipes_get_by_id`.
 - `sourceUrl` links to the original recipe on mambeno.dk. Give it to the user when they want the full page.
 - `imageUrl` on recipes and categories links to the picture on mambeno.dk, or to the server's default image when Mambeno has none. The pictures are never copied.

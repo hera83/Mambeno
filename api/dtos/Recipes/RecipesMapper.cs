@@ -79,7 +79,9 @@ public static class RecipesMapper
         Name = ingredient.Name,
         Group = ingredient.GroupName,
         LinkedRecipeId = ingredient.LinkedRecipeId,
-        Text = IngredientText.Format(ingredient)
+        Text = IngredientText.Format(ingredient),
+        IngredientId = ingredient.IngredientId,
+        IsStaple = ingredient.IsStaple
     };
 
     private static RecipeCategoryDto ToRecipeCategoryDto(RecipeCategoryRefDto category) => new()

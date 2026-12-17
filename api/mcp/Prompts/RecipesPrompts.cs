@@ -33,7 +33,7 @@ public class RecipesPrompts
 
     [McpServerPrompt(Name = "recipes_shopping_list", Title = "Make a shopping list")]
     [Description("""
-        Step by step: make one combined shopping list for one or more recipes, scaled to a number of servings.
+        Step by step: make one combined shopping list for one or more recipes, scaled to a number of servings, split into groceries to buy and pantry staples to check at home.
         Access: All keys (the master key and issued keys).
         """)]
     public static string ShoppingList(
@@ -44,6 +44,7 @@ public class RecipesPrompts
         1. For each recipe given as a title, call `recipes_search` with `search` to find its id. Ask the user if there are several matches.
         2. Call `recipes_get_by_id` for each recipe with `request` { "servings": {{servings}} }. The server scales and rounds the amounts. If `servings` in an answer isn't {{servings}}, that recipe has no servings and couldn't be scaled; say so.
         3. Merge lines with the same `name` and `unit` across the recipes by adding their `quantity`. A line that isn't merged is shown as its `text`. Write a merged line in the same style as `text`: fractions ¼ ½ ¾, decimals with a comma, 1000 g or more as kg, 10 dl or more as l, and the unit in plural from 2 (e.g. "2 dåser"). Lines without `quantity` (e.g. "salt") are listed once.
-        4. Group the list (e.g. vegetables, meat and fish, dairy, dry goods, spices), and show it in the user's language with the recipe titles and the number of servings at the top.
+        4. Split the list in two by `isStaple`: "To buy" with the lines where `isStaple` is false, grouped (e.g. vegetables, meat and fish, dairy, bread, dry goods), and "Check you have" with the pantry staples where `isStaple` is true (e.g. salt, spices, oil, flour), with their amounts.
+        5. Show it in the user's language with the recipe titles and the number of servings at the top.
         """;
 }

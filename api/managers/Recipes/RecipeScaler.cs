@@ -141,7 +141,10 @@ public static partial class RecipeScaler
             Unit = ingredient.Unit,
             Name = ingredient.Name,
             GroupName = ingredient.GroupName,
-            LinkedRecipeId = ingredient.LinkedRecipeId
+            LinkedRecipeId = ingredient.LinkedRecipeId,
+            IngredientId = ingredient.IngredientId,
+            IngredientName = ingredient.IngredientName,
+            IsStaple = ingredient.IsStaple
         };
     }
 

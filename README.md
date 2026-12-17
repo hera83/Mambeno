@@ -22,6 +22,7 @@ Kopien er tekst og links til Mambenos billeder (selve billederne kopieres ikke) 
 - **Omregning til antal personer**: hent en opskrift til fx 5 personer med `?servings=5`, så ingrediensmængderne regnes om og afrundes til mængder, man kan måle. Æg, boller, fed hvidløg og skiver bliver hele. Uden parameteren får du opskriften, som den står på Mambeno (oftest 4 portioner, "2 voksne og 2 børn"), eller til det standardantal, du har sat i `Recipes__DefaultServings`.
 - **Billeder**: opskrifter og kategorier har feltet `imageUrl` med linket til billedet på mambeno.dk, så dine apps kan vise det. Selve billedet hentes direkte fra Mambeno og kopieres aldrig. Har Mambeno intet billede, peger `imageUrl` på et standardbillede med teksten "Billede ikke fundet".
 - **Læsevenlige ingredienser**: hver ingrediens har feltet `text` med hele linjen skrevet som i en dansk opskrift, fx "2½ dl mælk", "1,2 kg hakket oksekød" eller "3 dåser hakkede tomater". Mængde, enhed og navn findes også hver for sig.
+- **Basisvarer og indkøbsvarer**: hver ingrediens har feltet `isStaple`. Det er `true` for basisvarer, der normalt allerede findes i et køkken (salt, peber, tørrede krydderier, olie, mel, sukker, bouillon, hvidløg, smør, bagepapir …), og `false` for varer, der skal købes til opskriften (mælk, kød, æg, grønt …). Så kan en indkøbsliste deles i det, der skal købes, og det, man bør tjekke, at man har. Feltet `ingredientId` er Mambenos id for ingrediensen og er det samme i alle opskrifter.
 - **API-nøgler** (`x-api-key`) på alle endpoints. Med en master-nøgle opretter du almindelige nøgler til dine klienter.
 - **Swagger UI** til at afprøve API'et direkte i browseren.
 - **MCP-server** på `/mcp` med de samme funktioner og den samme adgang som API'et, så en AI-assistent kan finde opskrifter, lave indkøbslister og, med master-nøglen, administrere nøgler.
@@ -59,7 +60,7 @@ Eller i en `.mcp.json` hos klienten (nøglen er en hemmelighed, så filen må ik
 { "mcpServers": { "mambeno": { "type": "http", "url": "http://<server>:5000/mcp", "headers": { "x-api-key": "<din-nøgle>" } } } }
 ```
 
-Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, eventuelt til et bestemt antal personer, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter til et antal personer. Omregningen sker på serveren, så assistenten får de samme mængder og de samme læsevenlige ingredienslinjer som API'et. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
+Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, eventuelt til et bestemt antal personer, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter til et antal personer, delt i det, der skal købes, og basisvarerne, man bør tjekke, at man har. Omregningen sker på serveren, så assistenten får de samme mængder og de samme læsevenlige ingredienslinjer som API'et. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
 
 ## Installation med Docker
 

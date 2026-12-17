@@ -34,7 +34,7 @@ public class RecipesTools(IRecipeManager recipeManager, DefaultImageUrlProvider 
     [Description("""
         Returns one recipe with ingredients, steps, categories and a link to the original recipe on mambeno.dk.
         Find the id with recipes_search, or from linkedRecipeId on an ingredient that is itself a recipe.
-        Each ingredient has text, the whole line ready to show in Danish (e.g. "2½ dl mælk"); present the ingredients with it, under their group.
+        Each ingredient has text, the whole line ready to show in Danish (e.g. "2½ dl mælk"); present the ingredients with it, under their group. isStaple tells whether it's a pantry staple normally already in a kitchen (salt, spices, oil, flour …) or a grocery to buy.
         To get the recipe for another number of people, pass request with servings, e.g. { "id": 28, "request": { "servings": 5 } }. The server scales and rounds the ingredient amounts (eggs, buns, garlic cloves and slices to whole pieces); servings in the answer is the number they are for, and originalServings is the recipe's own.
         Access: All keys (the master key and issued keys).
         Errors: 400 if servings is outside 1-100. 404 if the id doesn't exist.

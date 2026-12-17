@@ -151,7 +151,9 @@ public static partial class RecipeMapper
             GroupName = ingredient.GroupName,
             LinkedRecipeId = linkedMambenoId is { } mambenoId && localIdsByMambenoId.TryGetValue(mambenoId, out var localId)
                 ? localId
-                : null
+                : null,
+            IngredientId = ingredient.MambenoIngredientId,
+            IngredientName = ingredient.Name
         };
     }
 

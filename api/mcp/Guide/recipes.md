@@ -17,7 +17,7 @@ The recipes from mambeno.dk, with ingredients, steps, servings, times and catego
 | `notes` | Mambeno's tip for the recipe. |
 | `lastModified` | When the recipe was last modified at mambeno.dk (UTC). |
 | `imageUrl` | Link to the recipe's picture on mambeno.dk (no key needed), or to the default image ("Billede ikke fundet") when it has none. Never null. See the guide topic `images`. |
-| `ingredients` | The ingredients in order: `amount` (text), `quantity` (number or null), `unit`, `name`, `group` (e.g. "Dej", "Dressing"), `linkedRecipeId` and `text` (the whole line ready to show, see Showing a recipe). |
+| `ingredients` | The ingredients in order: `amount` (text), `quantity` (number or null), `unit`, `name`, `group` (e.g. "Dej", "Dressing"), `linkedRecipeId`, `text` (the whole line ready to show, see Showing a recipe), `ingredientId` (Mambeno's id for the ingredient, the same in every recipe) and `isStaple` (pantry staple or grocery, see Pantry staples). |
 | `steps` | The method's steps in order. Grouped steps (e.g. "Dag 1") have the group in front of the first step. |
 | `description` | Mambeno's description of the dish. |
 | `categories` | All the recipe's categories. |
@@ -49,6 +49,15 @@ Each ingredient has `text`, the whole line written the way a Danish recipe write
 
 Present a recipe like this: the picture from `imageUrl` if your client can show images (not the default image, see the topic `images`), the title, the number of servings and the total time, then the ingredients as a list of their `text` lines in the given order with a heading for each `group`, then the steps as a numbered list, and `sourceUrl` at the end. Use `amount`, `quantity` and `unit` only to calculate, e.g. to merge a shopping list. Translate if the user doesn't read Danish.
 
+## Pantry staples (`isStaple`)
+Each ingredient has `isStaple`. It's true for a pantry staple, something a normal kitchen already has and that isn't bought for one recipe, and false for a grocery to buy for the recipe. The server decides it from the ingredient's name, so the same ingredient is the same in every recipe and in every amount:
+- staples: salt, pepper and dried or ground spices ("tørret oregano", "stødt kanel", "karry", "paprika"), oil, vinegar, flour, sugar, syrup, honey, baking powder, baking soda, dry yeast, cornstarch, cocoa, breadcrumbs, stock ("bouillon", "fond"), soy sauce, ketchup, mustard, tomato paste, garlic, butter, water and ice cubes, and kitchen supplies like baking paper, foil, freezer bags, muffin cups and skewers,
+- groceries: everything else, e.g. milk, cream and cheese, meat and fish, eggs, fruit and vegetables, onions, fresh herbs ("frisk basilikum", "persille", "dild"), fresh yeast ("gær"), pasta, rice and bread, canned tomatoes, mayonnaise and other sauces.
+
+The word "frisk" (fresh) or "syltet" (pickled) always makes an ingredient a grocery, and only the ingredient itself counts, not what it comes in: "tun i olie" (tuna in oil) is a grocery, "olie til friture" (oil for frying) a staple. With alternatives ("frisk eller tørret timian") the ingredient is a staple if one of them is.
+
+`isStaple` is a guide, not a promise: tell the user to check the staples at home rather than leaving them out silently.
+
 ## Servings (scaling to a number of people)
 Most recipes are for 4 servings, which Mambeno describes as "2 voksne og 2 børn" (2 adults and 2 children). One serving is one person, but adults eat more than children, so 5 adults may need 6 servings.
 
@@ -78,11 +87,11 @@ The prompt `recipes_find` does the same.
 ### Make a shopping list
 1. `recipes_get_by_id` for each recipe with `request` `{ "servings": N }`, so the server scales the amounts.
 2. Merge lines with the same `name` and `unit` by adding their `quantity`, and write a merged line in the same style as `text`. Lines that aren't merged are shown as their `text`.
-3. Group the list (e.g. vegetables, dairy, dry goods).
+3. Split the list in two by `isStaple`: "To buy" (false), grouped (e.g. vegetables, meat and fish, dairy, dry goods), and "Check you have" (true), the pantry staples the recipes use.
 
 The prompt `recipes_shopping_list` does the same.
 
 ## Example
 `recipes_search` with `{ "request": { "search": "lasagne", "pageSize": 5 } }` → `{ "items": [ { "id": 102, "title": "Bechamelsauce", "totalTimeMinutes": 15, "servings": 4, … }, … ], "totalCount": 84, "page": 1, "pageSize": 5, "totalPages": 17 }`. The free-text search also matches ingredients and descriptions, so a lasagne search finds the béchamel sauce for it.
 
-`recipes_get_by_id` with `{ "id": 28, "request": { "servings": 5 } }` → `{ "id": 28, "title": "Lasagne med ricotta og tomatsalat – til to dage", "servings": 5, "ingredients": [ { "amount": "2.5", "quantity": 2.5, "unit": "stk", "name": "løg", "text": "2½ stk løg", … }, { "amount": "1000", "quantity": 1000, "unit": "gram", "name": "hakket oksekød", "text": "1 kg hakket oksekød", … }, { "amount": "4", "quantity": 4, "unit": "stk", "name": "æg", "text": "4 stk æg", … }, { "amount": "", "quantity": null, "unit": "", "name": "salt", "text": "salt", … }, … ], "originalServings": 4, "servingsDescription": "2 voksne og 2 børn", … }`.
+`recipes_get_by_id` with `{ "id": 28, "request": { "servings": 5 } }` → `{ "id": 28, "title": "Lasagne med ricotta og tomatsalat – til to dage", "servings": 5, "ingredients": [ { "amount": "2.5", "quantity": 2.5, "unit": "stk", "name": "løg", "text": "2½ stk løg", … }, { "amount": "1000", "quantity": 1000, "unit": "gram", "name": "hakket oksekød", "text": "1 kg hakket oksekød", … }, { "amount": "4", "quantity": 4, "unit": "stk", "name": "æg", "text": "4 stk æg", "ingredientId": 30, "isStaple": false, … }, { "amount": "", "quantity": null, "unit": "", "name": "salt", "text": "salt", "ingredientId": 34, "isStaple": true, … }, … ], "originalServings": 4, "servingsDescription": "2 voksne og 2 børn", … }`.

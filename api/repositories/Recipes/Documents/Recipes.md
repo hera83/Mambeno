@@ -17,7 +17,8 @@
 
 ## Faldgruber
 - Den primære kategori er den med færrest opskrifter (den mest specifikke), og derefter efter navn.
-- Ingrediensnoter med `[mambeno-recipe-link id="…"]` bliver til `LinkedRecipeId` (lokalt id), og resten af noten sættes efter navnet.
+- Ingrediensnoter med `[mambeno-recipe-link id="…"]` bliver til `LinkedRecipeId` (lokalt id), og resten af noten sættes efter navnet. `IngredientName` er navnet uden noten, og `IngredientId` er Mambenos ingrediens-id (kolonnen `MambenoIngredientId`), som er det samme i alle opskrifter.
+- `RecipeIngredientDto.IsStaple` sættes ikke af repositoriet (altid `false` herfra). `IRecipeManager` sætter det med `StapleClassifier`.
 - Id'erne er heltal og en del af API'et (som i Mors Opskrifter). `MambenoId` bruges kun til sync.
 - `ImageUrl` er kun et link til billedet på mambeno.dk (selve billedet kopieres aldrig) og er `null`, når Mambeno ikke har et billede. API'et viser så linket til standardbilledet.
 - `RecipeDto.Servings` og `OriginalServings` er ens, når opskriften kommer fra repositoriet. Omregning til et andet antal portioner sker i `IRecipeManager` (`managers/Recipes/`), som controllere og MCP-tools bruger i stedet for repositoriet.
