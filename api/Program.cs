@@ -4,6 +4,7 @@ using api.Data;
 using api.Data.Seeds;
 using api.Infrastructure.Authentication;
 using api.Infrastructure.ErrorHandling;
+using api.Infrastructure.Images;
 using api.Infrastructure.Logging;
 using api.Infrastructure.Mcp;
 using api.Infrastructure.OpenApi;
@@ -100,6 +101,10 @@ builder.Services.AddMcpServer(options =>
     .WithResources(McpGuide.CreateResources());
 
 builder.Services.AddHttpClient();
+
+// Standardbilledet: imageUrl peger på det, når Mambeno ikke har et billede. URL'en bygges ud fra requesten (infrastructure/Images/).
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<DefaultImageUrlProvider>();
 
 // app.db (dbcontext.md). Data Source er relativ i appsettings og gøres absolut ud fra ContentRootPath.
 var appDb = new SqliteConnectionStringBuilder(builder.Configuration.GetConnectionString("Default") ?? "Data Source=app_dbs/app.db");

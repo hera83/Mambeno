@@ -16,7 +16,7 @@ The recipes from mambeno.dk, with ingredients, steps, servings, times and catego
 | `author` | Always "Mambeno". |
 | `notes` | Mambeno's tip for the recipe. |
 | `lastModified` | When the recipe was last modified at mambeno.dk (UTC). |
-| `imageUrl` | Always null. Images are not copied. |
+| `imageUrl` | Link to the recipe's picture on mambeno.dk (no key needed), or to the default image ("Billede ikke fundet") when it has none. Never null. See the guide topic `images`. |
 | `ingredients` | The ingredients in order: `amount` (text), `quantity` (number or null), `unit`, `name`, `group` (e.g. "Dej", "Dressing"), `linkedRecipeId` and `text` (the whole line ready to show, see Showing a recipe). |
 | `steps` | The method's steps in order. Grouped steps (e.g. "Dag 1") have the group in front of the first step. |
 | `description` | Mambeno's description of the dish. |
@@ -47,7 +47,7 @@ Each ingredient has `text`, the whole line written the way a Danish recipe write
 - "gram" is written "g", and units are in plural from 2 ("1½ dåse", "2 dåser"); ingredient names are not inflected, so "stk" stays ("2 stk agurk"),
 - a range such as "1-2 tsk" is kept, and a line without an amount is only the name.
 
-Present a recipe like this: the title, the number of servings and the total time, then the ingredients as a list of their `text` lines in the given order with a heading for each `group`, then the steps as a numbered list, and `sourceUrl` at the end. Use `amount`, `quantity` and `unit` only to calculate, e.g. to merge a shopping list. Translate if the user doesn't read Danish.
+Present a recipe like this: the picture from `imageUrl` if your client can show images (not the default image, see the topic `images`), the title, the number of servings and the total time, then the ingredients as a list of their `text` lines in the given order with a heading for each `group`, then the steps as a numbered list, and `sourceUrl` at the end. Use `amount`, `quantity` and `unit` only to calculate, e.g. to merge a shopping list. Translate if the user doesn't read Danish.
 
 ## Servings (scaling to a number of people)
 Most recipes are for 4 servings, which Mambeno describes as "2 voksne og 2 børn" (2 adults and 2 children). One serving is one person, but adults eat more than children, so 5 adults may need 6 servings.

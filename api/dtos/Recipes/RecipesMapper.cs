@@ -28,20 +28,21 @@ public static class RecipesMapper
         PageSize = request.PageSize
     };
 
-    public static SearchRecipesResponseDto ToSearchRecipesResponseDto(this RecipeSearchResultDto result) => new()
+    public static SearchRecipesResponseDto ToSearchRecipesResponseDto(this RecipeSearchResultDto result, string defaultImageUrl) => new()
     {
-        Items = result.Items.Select(x => Fill(new RecipeItemDto(), x)).ToList(),
+        Items = result.Items.Select(x => Fill(new RecipeItemDto(), x, defaultImageUrl)).ToList(),
         TotalCount = result.TotalCount,
         Page = result.Page,
         PageSize = result.PageSize,
         TotalPages = (int)Math.Ceiling(result.TotalCount / (double)result.PageSize)
     };
 
-    public static GetByIdRecipesResponseDto ToGetByIdRecipesResponseDto(this RecipeDto recipe) =>
-        Fill(new GetByIdRecipesResponseDto(), recipe);
+    public static GetByIdRecipesResponseDto ToGetByIdRecipesResponseDto(this RecipeDto recipe, string defaultImageUrl) =>
+        Fill(new GetByIdRecipesResponseDto(), recipe, defaultImageUrl);
 
     // Felterne følger Mors Opskrifter: tider og portioner er 0 og tekster tomme, når Mambeno ikke har angivet dem.
-    private static T Fill<T>(T target, RecipeDto recipe) where T : RecipeItemDto
+    // imageUrl er aldrig null: uden et billede hos Mambeno er det linket til standardbilledet (defaultImageUrl).
+    private static T Fill<T>(T target, RecipeDto recipe, string defaultImageUrl) where T : RecipeItemDto
     {
         var prep = recipe.KitchenTimeMinutes ?? 0;
         var cook = recipe.WaitingTimeMinutes ?? 0;
@@ -59,7 +60,7 @@ public static class RecipesMapper
         target.Author = Author;
         target.Notes = recipe.Notes ?? string.Empty;
         target.LastModified = recipe.SourceModifiedAt;
-        target.ImageUrl = null;
+        target.ImageUrl = recipe.ImageUrl ?? defaultImageUrl;
         target.Ingredients = recipe.Ingredients.Select(ToIngredientDto).ToList();
         target.Steps = recipe.Steps;
         target.Description = recipe.Description ?? string.Empty;

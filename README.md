@@ -2,7 +2,7 @@
 
 Et selvhostet REST API, der holder en lokal kopi af alle opskrifter og kategorier fra [mambeno.dk](https://mambeno.dk) og stiller dem til rådighed for dine egne apps, scripts og automatiseringer. Det har også en MCP-server, så AI-assistenter som Claude kan søge i opskrifterne for dig.
 
-Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene har samme form som "Mors Opskrifter"-API'et, så en klient kan flette de to kilder sammen.
+Kopien er tekst og links til Mambenos billeder (selve billederne kopieres ikke) og opdateres automatisk hver nat. Svarene har samme form som "Mors Opskrifter"-API'et, så en klient kan flette de to kilder sammen.
 
 > [!IMPORTANT]
 > **Betalt Mambeno-medlemskab er et krav.**
@@ -20,6 +20,7 @@ Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene h
 - **Sikker sletning**: en opskrift slettes kun lokalt, når Mambeno selv bekræfter at den er væk. Ved fejl eller ufuldstændige svar slettes intet.
 - **Søgning og filtrering** på tekst, kategori, ingredienser, samlet tid og ændringsdato, med sortering og sideinddeling.
 - **Omregning til antal personer**: hent en opskrift til fx 5 personer med `?servings=5`, så ingrediensmængderne regnes om og afrundes til mængder, man kan måle. Æg, boller, fed hvidløg og skiver bliver hele. Uden parameteren får du opskriften, som den står på Mambeno (oftest 4 portioner, "2 voksne og 2 børn"), eller til det standardantal, du har sat i `Recipes__DefaultServings`.
+- **Billeder**: opskrifter og kategorier har feltet `imageUrl` med linket til billedet på mambeno.dk, så dine apps kan vise det. Selve billedet hentes direkte fra Mambeno og kopieres aldrig. Har Mambeno intet billede, peger `imageUrl` på et standardbillede med teksten "Billede ikke fundet".
 - **Læsevenlige ingredienser**: hver ingrediens har feltet `text` med hele linjen skrevet som i en dansk opskrift, fx "2½ dl mælk", "1,2 kg hakket oksekød" eller "3 dåser hakkede tomater". Mængde, enhed og navn findes også hver for sig.
 - **API-nøgler** (`x-api-key`) på alle endpoints. Med en master-nøgle opretter du almindelige nøgler til dine klienter.
 - **Swagger UI** til at afprøve API'et direkte i browseren.
@@ -34,6 +35,7 @@ Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene h
 | `GET` | `/api/v1/recipes/{id}` | API-nøgle | Én opskrift med ingredienser og fremgangsmåde. `servings` regner den om til et antal personer. |
 | `GET` | `/api/v1/categories` | API-nøgle | Alle kategorier med antal opskrifter |
 | `GET` | `/api/v1/categories/{id}` | API-nøgle | Én kategori |
+| `GET` | `/api/Images/GetDefault` | Åben | Standardbilledet ("Billede ikke fundet"), som `imageUrl` peger på, når Mambeno intet billede har |
 | `GET` | `/api/Health/Get` | Åben | Status og tidspunkt for seneste synkronisering |
 | | `/api/Keys/...` | Master-nøgle | Opret, ret, forny og slet API-nøgler (`GetAll`, `GetById/{id}`, `Create`, `Update/{id}`, `Delete/{id}`, `Rollover/{id}`) |
 | `GET` | `/api/Logs/Search` | Master-nøgle | Søg i applikationens log |
@@ -148,6 +150,7 @@ Indstillinger sættes i `.env` og overskriver `appsettings.json`. Navnene bruger
 | `Mambeno__RequestTimeoutSeconds` | `60` | Timeout pr. forespørgsel |
 | `Mambeno__MaxRetries` | `3` | Antal genforsøg ved midlertidige fejl |
 | `Recipes__DefaultServings` | `0` | Antal personer, opskrifterne regnes om til, når klienten ikke angiver `servings`, fx `6`. `0` betyder opskriftens eget antal (oftest 4). |
+| `Images__DefaultImageUrl` | *(tom)* | Linket i `imageUrl`, når Mambeno intet billede har. Tom betyder API'ets eget standardbillede på `/api/Images/GetDefault`, med den adresse klienten kaldte. Sæt den bag en reverse proxy med https, fx `https://opskrifter.example.dk/api/Images/GetDefault`, eller for at bruge et andet billede. |
 
 Hele listen står i [.env.example](.env.example). Sæt helst ikke pausen mellem forespørgslerne ned. Den er der af hensyn til Mambenos server.
 
@@ -191,7 +194,7 @@ Volumerne `app_dbs` og `app_files` hedder det samme som før, så databasen og A
 
 ### HTTPS
 
-Containeren kører kun HTTP. Skal API'et være tilgængeligt udefra, så sæt en reverse proxy foran, fx Caddy, nginx eller Traefik, og lad den håndtere certifikatet. MCP-serveren svarer med server-sent events, så slå buffering fra for `/mcp` i proxyen (fx `proxy_buffering off;` i nginx).
+Containeren kører kun HTTP. Skal API'et være tilgængeligt udefra, så sæt en reverse proxy foran, fx Caddy, nginx eller Traefik, og lad den håndtere certifikatet. MCP-serveren svarer med server-sent events, så slå buffering fra for `/mcp` i proxyen (fx `proxy_buffering off;` i nginx). Linket til standardbilledet bygges ud fra den adresse, API'et bliver kaldt på. Bag en proxy er det typisk `http://` og containerens interne adresse, så sæt `Images__DefaultImageUrl` til den offentlige https-adresse.
 
 ## Lokal udvikling
 

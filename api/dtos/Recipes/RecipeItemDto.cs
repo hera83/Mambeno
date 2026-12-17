@@ -44,7 +44,7 @@ public class RecipeItemDto
     [Description("When the recipe was last modified at Mambeno (UTC).")]
     public DateTime LastModified { get; set; }
 
-    [Description("Always null. Images are not copied from Mambeno.")]
+    [Description("Absolute URL of the recipe's picture on mambeno.dk (no API key needed; the picture itself isn't copied). When Mambeno has no picture of the recipe, the URL of the default image (\"Billede ikke fundet\", GET /api/Images/GetDefault). Never null here; nullable only to match Mors Opskrifter.")]
     public string? ImageUrl { get; set; }
 
     [Description("The ingredients in order.")]

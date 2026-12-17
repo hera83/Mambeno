@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using api.Dtos.Recipes;
+using api.Infrastructure.Images;
 using api.Infrastructure.Mcp;
 using api.Managers.Recipes.Interfaces;
 using ModelContextProtocol.Server;
@@ -7,7 +8,7 @@ using ModelContextProtocol.Server;
 namespace api.Mcp.Tools;
 
 [McpServerToolType]
-public class RecipesTools(IRecipeManager recipeManager)
+public class RecipesTools(IRecipeManager recipeManager, DefaultImageUrlProvider defaultImageUrlProvider)
 {
     [McpServerTool(Name = "recipes_search", Title = "Search recipes",
         ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
@@ -25,7 +26,7 @@ public class RecipesTools(IRecipeManager recipeManager)
     {
         McpValidation.Validate(request);
         var result = await recipeManager.SearchAsync(request.ToSearchRecipesDto(), request.Servings, cancellationToken);
-        return result.ToSearchRecipesResponseDto();
+        return result.ToSearchRecipesResponseDto(defaultImageUrlProvider.GetUrl());
     }
 
     [McpServerTool(Name = "recipes_get_by_id", Title = "Get one recipe",
@@ -51,6 +52,6 @@ public class RecipesTools(IRecipeManager recipeManager)
 
         var recipe = await recipeManager.GetByIdAsync(id, request?.Servings, cancellationToken)
             ?? throw McpErrors.NotFound($"Recipe {id} doesn't exist. Find valid ids with recipes_search.");
-        return recipe.ToGetByIdRecipesResponseDto();
+        return recipe.ToGetByIdRecipesResponseDto(defaultImageUrlProvider.GetUrl());
     }
 }

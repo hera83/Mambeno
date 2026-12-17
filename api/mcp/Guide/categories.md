@@ -10,6 +10,7 @@ The recipe categories from mambeno.dk, e.g. "Aftensmad" (dinner), "Kager, bagvæ
 | `icon` | Icon name (Material Symbols). `cookie` if none is set. |
 | `recipeCount` | Number of recipes in the category. |
 | `parentId` | Id of the parent category, or null for a top-level category. |
+| `imageUrl` | Link to the category's picture on mambeno.dk, or to the default image ("Billede ikke fundet") when it has none. Never null. See the guide topic `images`. |
 
 ## Rules
 - Categories are read-only and come from mambeno.dk via the nightly sync.
@@ -21,4 +22,4 @@ The recipe categories from mambeno.dk, e.g. "Aftensmad" (dinner), "Kager, bagvæ
 2. `recipes_search` with `categoryId`.
 
 ## Example
-`categories_get_by_id` with `{ "id": 8 }` → `{ "id": 8, "name": "Gæstemad", "icon": "cookie", "recipeCount": 16, "parentId": 18 }` (18 is "Aftensmad"). The numbers change as mambeno.dk adds recipes.
+`categories_get_by_id` with `{ "id": 8 }` → `{ "id": 8, "name": "Gæstemad", "icon": "cookie", "recipeCount": 16, "parentId": 18, "imageUrl": "https://mambeno.dk/wp-content/uploads/2023/10/Kategori-gaestemad.jpg" }` (18 is "Aftensmad"). The numbers change as mambeno.dk adds recipes.

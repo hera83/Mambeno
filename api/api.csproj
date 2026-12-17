@@ -25,4 +25,9 @@
     <EmbeddedResource Include="mcp/Guide/*.md" LogicalName="McpGuide.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Standardbilledet ("Billede ikke fundet"), som imageUrl peger på, når Mambeno ikke har et billede -->
+  <ItemGroup>
+    <EmbeddedResource Include="infrastructure/Images/DefaultImage.png" LogicalName="DefaultImage.png" />
+  </ItemGroup>
+
 </Project>

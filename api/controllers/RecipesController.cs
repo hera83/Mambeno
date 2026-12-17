@@ -1,4 +1,5 @@
 using api.Dtos.Recipes;
+using api.Infrastructure.Images;
 using api.Managers.Recipes.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace api.Controllers;
 [ApiController]
 [Route("api/v1/recipes")]
 [Tags("Recipes")]
-public class RecipesController(IRecipeManager recipeManager) : ControllerBase
+public class RecipesController(IRecipeManager recipeManager, DefaultImageUrlProvider defaultImageUrlProvider) : ControllerBase
 {
     [HttpGet]
     [EndpointSummary("Search and filter recipes.")]
@@ -21,7 +22,7 @@ public class RecipesController(IRecipeManager recipeManager) : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await recipeManager.SearchAsync(request.ToSearchRecipesDto(), request.Servings, cancellationToken);
-        return Ok(result.ToSearchRecipesResponseDto());
+        return Ok(result.ToSearchRecipesResponseDto(defaultImageUrlProvider.GetUrl()));
     }
 
     [HttpGet("{id:int}")]
@@ -36,6 +37,6 @@ public class RecipesController(IRecipeManager recipeManager) : ControllerBase
         CancellationToken cancellationToken)
     {
         var recipe = await recipeManager.GetByIdAsync(id, request.Servings, cancellationToken);
-        return recipe is null ? NotFound() : Ok(recipe.ToGetByIdRecipesResponseDto());
+        return recipe is null ? NotFound() : Ok(recipe.ToGetByIdRecipesResponseDto(defaultImageUrlProvider.GetUrl()));
     }
 }

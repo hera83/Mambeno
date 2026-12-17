@@ -27,7 +27,7 @@ public class RecipesPrompts
             3. If there are no results, try fewer or broader words. If there are still none, tell the user.
             4. Show the titles with total time and servings, and ask the user to choose one.
             5. {getStep}.
-            6. Present the recipe: the title, the number of servings (`servings`; if it differs from `originalServings`, also that the recipe was scaled from `originalServings` = `servingsDescription`, e.g. "2 voksne og 2 børn") and the total time. Then the ingredients as a list of their `text` lines in the given order, under a heading for each `group` when they have one, and the steps as a numbered list. Translate to the user's language if it isn't Danish. End with `sourceUrl`.
+            6. Present the recipe: the picture from `imageUrl` if you can show images (leave it out if it's the default image "Billede ikke fundet", whose URL ends in `/api/Images/GetDefault`), the title, the number of servings (`servings`; if it differs from `originalServings`, also that the recipe was scaled from `originalServings` = `servingsDescription`, e.g. "2 voksne og 2 børn") and the total time. Then the ingredients as a list of their `text` lines in the given order, under a heading for each `group` when they have one, and the steps as a numbered list. Translate to the user's language if it isn't Danish. End with `sourceUrl`.
             """;
     }
 

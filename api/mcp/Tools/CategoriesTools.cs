@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using api.Dtos.Categories;
+using api.Infrastructure.Images;
 using api.Infrastructure.Mcp;
 using api.Repositories.Categories.Interfaces;
 using ModelContextProtocol.Server;
@@ -7,7 +8,7 @@ using ModelContextProtocol.Server;
 namespace api.Mcp.Tools;
 
 [McpServerToolType]
-public class CategoriesTools(ICategoryRepository categoryRepository)
+public class CategoriesTools(ICategoryRepository categoryRepository, DefaultImageUrlProvider defaultImageUrlProvider)
 {
     [McpServerTool(Name = "categories_get_all", Title = "Get all categories",
         ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
@@ -21,7 +22,8 @@ public class CategoriesTools(ICategoryRepository categoryRepository)
     public async Task<List<GetAllCategoriesResponseDto>> GetAll(CancellationToken cancellationToken)
     {
         var categories = await categoryRepository.GetAllAsync(cancellationToken);
-        return categories.Select(x => x.ToGetAllCategoriesResponseDto()).ToList();
+        var defaultImageUrl = defaultImageUrlProvider.GetUrl();
+        return categories.Select(x => x.ToGetAllCategoriesResponseDto(defaultImageUrl)).ToList();
     }
 
     [McpServerTool(Name = "categories_get_by_id", Title = "Get one category",
@@ -39,6 +41,6 @@ public class CategoriesTools(ICategoryRepository categoryRepository)
     {
         var category = await categoryRepository.GetByIdAsync(id, cancellationToken)
             ?? throw McpErrors.NotFound($"Category {id} doesn't exist. Find valid ids with categories_get_all.");
-        return category.ToGetByIdCategoriesResponseDto();
+        return category.ToGetByIdCategoriesResponseDto(defaultImageUrlProvider.GetUrl());
     }
 }

@@ -19,4 +19,7 @@ public class GetAllCategoriesResponseDto
 
     [Description("Extra field: id of the parent category (e.g. \"Aftensmad\" for \"Gæstemad\"), null for a top-level category.")]
     public int? ParentId { get; set; }
+
+    [Description("Extra field: absolute URL of the category's picture on mambeno.dk (no API key needed). When Mambeno has no picture of the category, the URL of the default image (\"Billede ikke fundet\", GET /api/Images/GetDefault). Never null.")]
+    public string ImageUrl { get; set; } = string.Empty;
 }
