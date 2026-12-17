@@ -19,6 +19,7 @@ Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene h
 - **Natlig synkronisering** af alle opskrifter, ingredienser, fremgangsmåder og kategorier via Mambenos offentlige WordPress-API. Kun nye og ændrede opskrifter hentes, og forespørgslerne sendes én ad gangen med pause imellem, så Mambenos server ikke belastes.
 - **Sikker sletning**: en opskrift slettes kun lokalt, når Mambeno selv bekræfter at den er væk. Ved fejl eller ufuldstændige svar slettes intet.
 - **Søgning og filtrering** på tekst, kategori, ingredienser, samlet tid og ændringsdato, med sortering og sideinddeling.
+- **Omregning til antal personer**: hent en opskrift til fx 5 personer med `?servings=5`, så ingrediensmængderne regnes om og afrundes til mængder, man kan måle. Uden parameteren får du opskriften, som den står på Mambeno (oftest 4 portioner, "2 voksne og 2 børn").
 - **API-nøgler** (`x-api-key`) på alle endpoints. Med en master-nøgle opretter du almindelige nøgler til dine klienter.
 - **Swagger UI** til at afprøve API'et direkte i browseren.
 - **MCP-server** på `/mcp` med de samme funktioner og den samme adgang som API'et, så en AI-assistent kan finde opskrifter, lave indkøbslister og, med master-nøglen, administrere nøgler.
@@ -28,8 +29,8 @@ Kopien er kun tekst (ingen billeder) og opdateres automatisk hver nat. Svarene h
 
 | Metode | Sti | Adgang | Beskrivelse |
 |---|---|---|---|
-| `GET` | `/api/v1/recipes` | API-nøgle | Søg og filtrér opskrifter |
-| `GET` | `/api/v1/recipes/{id}` | API-nøgle | Én opskrift med ingredienser og fremgangsmåde |
+| `GET` | `/api/v1/recipes` | API-nøgle | Søg og filtrér opskrifter. `servings` regner alle opskrifter på siden om. |
+| `GET` | `/api/v1/recipes/{id}` | API-nøgle | Én opskrift med ingredienser og fremgangsmåde. `servings` regner den om til et antal personer. |
 | `GET` | `/api/v1/categories` | API-nøgle | Alle kategorier med antal opskrifter |
 | `GET` | `/api/v1/categories/{id}` | API-nøgle | Én kategori |
 | `GET` | `/api/Health/Get` | Åben | Status og tidspunkt for seneste synkronisering |
@@ -55,7 +56,7 @@ Eller i en `.mcp.json` hos klienten (nøglen er en hemmelighed, så filen må ik
 { "mcpServers": { "mambeno": { "type": "http", "url": "http://<server>:5000/mcp", "headers": { "x-api-key": "<din-nøgle>" } } } }
 ```
 
-Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
+Serveren har en indbygget guide og færdige arbejdsgange (prompts): `recipes_find` finder en opskrift ud fra et ønske, eventuelt til et bestemt antal personer, og `recipes_shopping_list` laver én samlet indkøbsliste for flere opskrifter til et antal personer. Omregningen sker på serveren, så assistenten får de samme mængder som API'et. Opskrifterne er på dansk, og assistenten får besked på at søge med danske ord.
 
 ## Installation med Docker
 
@@ -119,6 +120,12 @@ Ved første opstart er databasen tom, og den første synkronisering går i gang 
 
 ```bash
 curl -H "x-api-key: <din-nøgle>" "http://<server>:5000/api/v1/recipes?search=lasagne"
+```
+
+Hent en opskrift til 5 personer (id'et kommer fra søgningen):
+
+```bash
+curl -H "x-api-key: <din-nøgle>" "http://<server>:5000/api/v1/recipes/<id>?servings=5"
 ```
 
 ## Konfiguration

@@ -15,7 +15,18 @@ public class RecipeDto
     /// <summary>Mambenos "Ventetid" i minutter.</summary>
     public int? WaitingTimeMinutes { get; set; }
 
+    /// <summary>
+    /// Antal portioner, som ingrediensernes mængder gælder for. Fra repositoriet er det opskriftens eget antal
+    /// (samme som <see cref="OriginalServings"/>). RecipeManager sætter det til det ønskede antal, når opskriften regnes om.
+    /// </summary>
     public int? Servings { get; set; }
+
+    /// <summary>Opskriftens eget antal portioner hos Mambeno. Ændres aldrig af omregningen.</summary>
+    public int? OriginalServings { get; set; }
+
+    /// <summary>Mambenos tekst for opskriftens eget antal portioner, fx "2 voksne og 2 børn".</summary>
+    public string? ServingsDescription { get; set; }
+
     public string? Notes { get; set; }
     public string? Description { get; set; }
 

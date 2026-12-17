@@ -41,6 +41,8 @@ public static partial class RecipeMapper
             KitchenTimeMinutes = entity.KitchenTimeMinutes,
             WaitingTimeMinutes = entity.WaitingTimeMinutes,
             Servings = entity.Servings,
+            OriginalServings = entity.Servings,
+            ServingsDescription = entity.ServingsDescription,
             Notes = entity.Notes,
             Description = entity.Description,
             SourceModifiedAt = DateTime.SpecifyKind(entity.SourceModifiedAt, DateTimeKind.Utc),

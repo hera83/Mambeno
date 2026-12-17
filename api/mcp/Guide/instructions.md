@@ -4,6 +4,7 @@ Mambeno API: a local copy of the recipes and categories from the Danish recipe s
 - You only see the tools and prompts your API key has access to, and the line `Access:` in each tool shows who can use it. If a tool you need is missing, the key doesn't have access to it.
 - The recipe data is in Danish (titles, ingredients, steps, category names). Search with Danish words, e.g. "kylling" (chicken), "kartofler" (potatoes), "kage" (cake), and translate for the user when needed.
 - Recipe and category ids are integers, API key ids are GUIDs. Find them with `recipes_search`, `categories_get_all` or `keys_get_all`, and never guess them.
+- Most recipes are for 4 servings ("2 voksne og 2 børn"). For another number of people, pass `servings` (e.g. `request` `{ "servings": 5 }`) and let the server scale the amounts.
 - Times are UTC in ISO 8601.
 - Errors start with a status code: 400 = fix the input, 404 = wrong id, 409 = conflict, 5xx = try again later or contact an administrator.
 - Tools with `destructiveHint` (e.g. `keys_delete`, `keys_rollover`) change data permanently. Confirm with the user first.

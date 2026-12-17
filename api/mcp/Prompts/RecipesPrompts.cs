@@ -8,19 +8,27 @@ public class RecipesPrompts
 {
     [McpServerPrompt(Name = "recipes_find", Title = "Find a recipe")]
     [Description("""
-        Step by step: find a recipe from a wish (dish, ingredient or time), let the user choose, and show ingredients and method.
+        Step by step: find a recipe from a wish (dish, ingredient or time), let the user choose, and show ingredients and method, optionally for a number of people.
         Access: All keys (the master key and issued keys).
         """)]
     public static string Find(
-        [Description("What the user wants, e.g. \"something with chicken under 30 minutes\" or \"lasagne\".")] string wish) => $"""
-        Find a recipe for this wish: {wish}. Follow the steps:
+        [Description("What the user wants, e.g. \"something with chicken under 30 minutes\" or \"lasagne\".")] string wish,
+        [Description("Optional. The number of people (servings, 1-100) to show the recipe for, e.g. 5. Leave out to use the recipe's own servings.")] int? servings = null)
+    {
+        var getStep = servings is null
+            ? "Call `recipes_get_by_id` with the chosen id"
+            : $"Call `recipes_get_by_id` with the chosen id and `request` {{ \"servings\": {servings} }}, so the server scales the amounts to {servings} people. If `servings` in the answer isn't {servings}, the recipe has no servings and couldn't be scaled; tell the user";
 
-        1. Translate the main words of the wish to Danish (the recipes are in Danish), e.g. chicken = "kylling".
-        2. Call `recipes_search` with `search` (and `maxTotalMinutes`, `ingredient` or `categoryId` from `categories_get_all` if the wish has them) and `pageSize` 10.
-        3. If there are no results, try fewer or broader words. If there are still none, tell the user.
-        4. Show the titles with total time and servings, and ask the user to choose one.
-        5. Call `recipes_get_by_id` with the chosen id, and present the ingredients and steps in the user's language. Include `sourceUrl`.
-        """;
+        return $"""
+            Find a recipe for this wish: {wish}. Follow the steps:
+
+            1. Translate the main words of the wish to Danish (the recipes are in Danish), e.g. chicken = "kylling".
+            2. Call `recipes_search` with `search` (and `maxTotalMinutes`, `ingredient` or `categoryId` from `categories_get_all` if the wish has them) and `pageSize` 10.
+            3. If there are no results, try fewer or broader words. If there are still none, tell the user.
+            4. Show the titles with total time and servings, and ask the user to choose one.
+            5. {getStep}. Present the ingredients and steps in the user's language, mention the number of servings (and `servingsDescription`, e.g. "2 voksne og 2 børn", for the original), and include `sourceUrl`.
+            """;
+    }
 
     [McpServerPrompt(Name = "recipes_shopping_list", Title = "Make a shopping list")]
     [Description("""
@@ -29,13 +37,12 @@ public class RecipesPrompts
         """)]
     public static string ShoppingList(
         [Description("The recipes, as ids from recipes_search or as titles, separated by commas.")] string recipes,
-        [Description("The number of servings to cook for each recipe, e.g. 4.")] int servings) => $"""
-        Make one shopping list for these recipes: {recipes}, each for {servings} servings. Follow the steps:
+        [Description("The number of servings (people, 1-100) to cook for each recipe, e.g. 4.")] int servings) => $$"""
+        Make one shopping list for these recipes: {{recipes}}, each for {{servings}} servings. Follow the steps:
 
         1. For each recipe given as a title, call `recipes_search` with `search` to find its id. Ask the user if there are several matches.
-        2. Call `recipes_get_by_id` for each recipe.
-        3. Scale each ingredient's `quantity` by {servings} / `servings` (if `servings` is 0, don't scale and say so). Lines without `quantity` stay as they are.
-        4. Merge lines with the same `name` and `unit` across the recipes.
-        5. Group the list (e.g. vegetables, meat and fish, dairy, dry goods, spices), and show it in the user's language with the recipe titles at the top.
+        2. Call `recipes_get_by_id` for each recipe with `request` { "servings": {{servings}} }. The server scales and rounds the amounts. If `servings` in an answer isn't {{servings}}, that recipe has no servings and couldn't be scaled; say so.
+        3. Merge lines with the same `name` and `unit` across the recipes by adding their `quantity`. Lines without `quantity` stay as they are.
+        4. Group the list (e.g. vegetables, meat and fish, dairy, dry goods, spices), and show it in the user's language with the recipe titles at the top.
         """;
 }

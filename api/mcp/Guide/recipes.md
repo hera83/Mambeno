@@ -11,7 +11,7 @@ The recipes from mambeno.dk, with ingredients, steps, servings, times and catego
 | `prepTimeMinutes` | Hands-on time ("Køkkentid") in minutes. 0 if not specified. |
 | `cookTimeMinutes` | Waiting time ("Ventetid") in minutes. 0 if not specified. |
 | `totalTimeMinutes` | Hands-on time + waiting time. 0 if not specified. |
-| `servings` | Number of servings. 0 if not specified. |
+| `servings` | Number of servings the ingredient amounts are for: the requested `servings` if the recipe was scaled, otherwise the recipe's own. 0 if not specified. |
 | `difficulty` | Always null. Mambeno doesn't specify a difficulty. |
 | `author` | Always "Mambeno". |
 | `notes` | Mambeno's tip for the recipe. |
@@ -22,6 +22,8 @@ The recipes from mambeno.dk, with ingredients, steps, servings, times and catego
 | `description` | Mambeno's description of the dish. |
 | `categories` | All the recipe's categories. |
 | `sourceUrl` | Link to the recipe on mambeno.dk. |
+| `originalServings` | The recipe's own number of servings at Mambeno, before any scaling. 0 if not specified. |
+| `servingsDescription` | Mambeno's text for the original servings, e.g. "2 voksne og 2 børn" or "12 stk.". |
 
 ## Search filters (`recipes_search`)
 | Filter | Meaning |
@@ -34,28 +36,40 @@ The recipes from mambeno.dk, with ingredients, steps, servings, times and catego
 | `difficulty` | `Let`, `Middel` or `Svær`. Always gives an empty list, since Mambeno has no difficulty. |
 | `sort` | `Title` (default), `LastModified` or `TotalTime`. |
 | `page`, `pageSize` | Paging. `pageSize` 1-200, default 50. Invalid values are corrected. |
+| `servings` | Scale every recipe on the page to this number of servings (1-100). See Servings below. |
 
 The response has `items`, `totalCount`, `page`, `pageSize` and `totalPages`.
 
+## Servings (scaling to a number of people)
+Most recipes are for 4 servings, which Mambeno describes as "2 voksne og 2 børn" (2 adults and 2 children). One serving is one person, but adults eat more than children, so 5 adults may need 6 servings.
+
+Pass `servings` (1-100) to get the recipe for another number of people: `recipes_get_by_id` with `{ "id": 28, "request": { "servings": 5 } }`, or `servings` in the `request` of `recipes_search`. Without it, the recipe is returned as at Mambeno. The server:
+- multiplies each ingredient's `quantity` by `servings` / `originalServings` and rounds it to a kitchen-friendly value, rounding halves up and never to 0: gram, g and ml to whole numbers below 10, to the nearest 5 below 100 and to the nearest 10 above; kg, kilo, l and liter to the nearest 0.05 below 1 and 0.1 above; all other units (stk, fed, dåse, spsk, tsk, dl …) to the nearest ¼ below 1, ½ below 10 and whole numbers above,
+- writes the rounded amount in `amount` with a dot as decimal separator (e.g. "2.5") and sets `servings` to the requested number,
+- leaves lines without `quantity` ("salt", "peber"), the steps, the times and the notes unchanged. Amounts written inside the steps are not scaled.
+
+A recipe without servings (`originalServings` 0) can't be scaled and is returned unchanged, so check that `servings` in the answer is the number you asked for. Asking for the recipe's own number returns it unchanged. Values outside 1-100 give `400 Bad Request`.
+
 ## Rules
 - Search with Danish words: "kylling" (chicken), "oksekød" (beef), "laks" (salmon), "kartofler" (potatoes), "pasta", "kage" (cake), "suppe" (soup).
-- Scale amounts with `quantity` and `servings`. Lines without `quantity` ("salt og peber") can't be scaled.
+- Let the server scale with `servings` instead of calculating yourself, so the amounts are rounded the same way everywhere.
 - If an ingredient has `linkedRecipeId`, it is itself a recipe. Read it with `recipes_get_by_id` when the user wants to make it from scratch.
 
 ## Workflows
 ### Find a recipe
 1. `recipes_search` with `search` (and `maxTotalMinutes`, `ingredient` or `categoryId` if the user has wishes). Use a small `pageSize`, e.g. 10.
 2. Show the titles with time and servings, and let the user choose.
-3. `recipes_get_by_id` with the chosen id, and present ingredients and steps.
+3. `recipes_get_by_id` with the chosen id (and `request` `{ "servings": N }` if the user wants it for N people), and present ingredients and steps.
 
 The prompt `recipes_find` does the same.
 
 ### Make a shopping list
-1. `recipes_get_by_id` for each recipe.
-2. Scale each recipe's `quantity` to the wanted number of servings (`servings`).
-3. Merge lines with the same `name` and `unit`, and group the list (e.g. vegetables, dairy, dry goods).
+1. `recipes_get_by_id` for each recipe with `request` `{ "servings": N }`, so the server scales the amounts.
+2. Merge lines with the same `name` and `unit` by adding their `quantity`, and group the list (e.g. vegetables, dairy, dry goods).
 
 The prompt `recipes_shopping_list` does the same.
 
 ## Example
 `recipes_search` with `{ "request": { "search": "lasagne", "pageSize": 5 } }` → `{ "items": [ { "id": 102, "title": "Bechamelsauce", "totalTimeMinutes": 15, "servings": 4, … }, … ], "totalCount": 84, "page": 1, "pageSize": 5, "totalPages": 17 }`. The free-text search also matches ingredients and descriptions, so a lasagne search finds the béchamel sauce for it.
+
+`recipes_get_by_id` with `{ "id": 28, "request": { "servings": 5 } }` → `{ "id": 28, "title": "Lasagne med ricotta og tomatsalat – til to dage", "servings": 5, "ingredients": [ { "amount": "2.5", "quantity": 2.5, "unit": "stk", "name": "løg", … }, { "amount": "1000", "quantity": 1000, "unit": "gram", "name": "hakket oksekød", … }, { "amount": "", "quantity": null, "unit": "", "name": "salt", … }, … ], "originalServings": 4, "servingsDescription": "2 voksne og 2 børn", … }`.

@@ -29,7 +29,7 @@ public class RecipeItemDto
     [Description("Hands-on time + waiting time in minutes. 0 if not specified.")]
     public int TotalTimeMinutes { get; set; }
 
-    [Description("Number of servings. 0 if not specified.")]
+    [Description("Number of servings the ingredient amounts are for: the requested servings if the recipe was scaled, otherwise the recipe's own (see originalServings). 0 if not specified.")]
     public int Servings { get; set; }
 
     [Description("Always null. Mambeno doesn't specify a difficulty.")]
@@ -61,4 +61,10 @@ public class RecipeItemDto
 
     [Description("Extra field: link to the recipe on mambeno.dk.")]
     public string SourceUrl { get; set; } = string.Empty;
+
+    [Description("Extra field: the recipe's own number of servings at Mambeno, before any scaling. 0 if not specified.")]
+    public int OriginalServings { get; set; }
+
+    [Description("Extra field: Mambeno's text for the recipe's own servings, e.g. \"2 voksne og 2 børn\" or \"12 stk.\" (empty if none). Describes originalServings, also when the recipe is scaled.")]
+    public string ServingsDescription { get; set; } = string.Empty;
 }

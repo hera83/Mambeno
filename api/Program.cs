@@ -8,6 +8,8 @@ using api.Infrastructure.Logging;
 using api.Infrastructure.Mcp;
 using api.Infrastructure.OpenApi;
 using api.Infrastructure.Routing;
+using api.Managers.Recipes;
+using api.Managers.Recipes.Interfaces;
 using api.Managers.RecipeSync;
 using api.Managers.RecipeSync.Interfaces;
 using api.Repositories.ApiKeys;
@@ -129,6 +131,7 @@ builder.Services.AddScoped<IRecipeSyncRunRepository, RecipeSyncRunRepository>();
 
 // Managers
 builder.Services.AddScoped<IRecipeSyncManager, RecipeSyncManager>();
+builder.Services.AddScoped<IRecipeManager, RecipeManager>();
 
 // Eksterne services
 builder.Services.AddHttpClient("Mambeno")

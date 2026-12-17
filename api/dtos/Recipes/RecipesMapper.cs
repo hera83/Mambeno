@@ -64,6 +64,8 @@ public static class RecipesMapper
         target.Description = recipe.Description ?? string.Empty;
         target.Categories = recipe.Categories.Select(ToRecipeCategoryDto).ToList();
         target.SourceUrl = recipe.SourceUrl;
+        target.OriginalServings = recipe.OriginalServings ?? 0;
+        target.ServingsDescription = recipe.ServingsDescription ?? string.Empty;
         return target;
     }
 
